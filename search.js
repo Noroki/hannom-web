@@ -136,10 +136,11 @@
     if (loading) return loading;
     if (document.documentElement.hasAttribute('data-snapshot')) {
       loading = Promise.all([
-        loadScript('data/search.js?v=caa28b1089bc480f', 'HANNOM_PUBLIC_DATA'),
+        loadScript('data/search.js?v=d77e7e85240a727e', 'HANNOM_PUBLIC_DATA'),
         loadScript('data/pos.js?v=44b642c184c09d49', 'HANNOM_POS').catch(() => {}),
         loadScript('data/ids.js?v=df4a8c4f33bdb6b9', 'HANNOM_IDS').catch(() => {}),
-        loadScript('data/wg.js?v=441f5325bf175d0e', 'HANNOM_WG').catch(() => {})
+        loadScript('data/wg.js?v=441f5325bf175d0e', 'HANNOM_WG').catch(() => {}),
+        loadScript('data/derive.js?v=c3dcfa28c7fb49c3', 'HANNOM_DERIVE').catch(() => {})
       ]).then(() => {
         index = prepareIndex(window.HANNOM_PUBLIC_DATA);
         return index;
@@ -154,6 +155,7 @@
       loadScript('data/pos.js?v=20261206d', 'HANNOM_POS').catch(() => {}),
       loadScript('data/ids.js?v=20261201b', 'HANNOM_IDS').catch(() => {}),
       loadScript('data/wg.js?v=20261201c', 'HANNOM_WG').catch(() => {}),
+      loadScript('data/derive.js?v=20261206d', 'HANNOM_DERIVE').catch(() => {}),
       loadScript('resolver.js?v=20270101', 'createHannomResolver')
     ]).then(async () => {
       const H = window.HANNOM;
@@ -254,6 +256,22 @@
     addBadge('南', v[4], v[5]);
     return row.children.length ? row : null;
   }
+  function buildDeriveRow(head) {
+    const D = window.HANNOM_DERIVE;
+    if (!D || !head) return null;
+    const groups = D[head];
+    if (!Array.isArray(groups) || !groups.length) return null;
+    const row = document.createElement('div');
+    row.className = 'derive-row';
+    addText(row, 'span', 'meta-label', '推導');
+    const wrap = addText(row, 'div', 'derive-chips', '');
+    for (const [layer, readings] of groups) {
+      const chip = addText(wrap, 'span', 'derive-item', '');
+      if (layer) addText(chip, 'span', 'derive-layer', layer);
+      addText(chip, 'span', 'derive-rd', readings);
+    }
+    return row;
+  }
   function buildCharCard(item) {
     const card = document.createElement('article');
     card.className = 'result detail-card';
@@ -276,6 +294,9 @@
 
     const posRow = buildPosRow(item.reading);
     if (posRow) card.appendChild(posRow);
+
+    const deriveRow = buildDeriveRow(item.head);
+    if (deriveRow) card.appendChild(deriveRow);
 
     const ety = item.etyId >= 0 ? pools.etys[item.etyId] : '';
     const forms = item.formsId >= 0 ? pools.forms[item.formsId] : null;
