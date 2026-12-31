@@ -47,10 +47,12 @@
   function ensureLex() {
     if (LEX) return Promise.resolve(LEX);
     if (lexLoading) return lexLoading;
-    const loader = window.HANNOM_PUBLIC_SEARCH.loadScript;
+    const api = window.HANNOM_PUBLIC_SEARCH;
+    const loader = api.loadScript;
+    const useRemote = document.documentElement.hasAttribute('data-data-base');
     lexLoading = Promise.all([
-      loader('data/lex.js?v=1557d546781fdbe8', 'HANNOM_LEX'),
-      loader('data/pref.js?v=e6e1bcd10943adff', 'HANNOM_PREF')
+      loader(useRemote ? api.dataUrl('lex.js') : 'data/lex.js?v=1557d546781fdbe8', 'HANNOM_LEX'),
+      loader(useRemote ? api.dataUrl('pref.js') : 'data/pref.js?v=e6e1bcd10943adff', 'HANNOM_PREF')
     ]).then(() => {
       LEX = window.HANNOM_LEX;
       BASE_PREF = Object.assign({}, LEX.pref || {}, window.HANNOM_PREF || {});

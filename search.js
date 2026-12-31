@@ -131,16 +131,22 @@
       return item;
     });
   }
+  function dataUrl(name) {
+    const base = document.documentElement.getAttribute('data-data-base') || 'data/';
+    return (base.endsWith('/') ? base : base + '/') + name;
+  }
   function ensureData() {
     if (index) return Promise.resolve(index);
     if (loading) return loading;
     if (document.documentElement.hasAttribute('data-snapshot')) {
+      const useRemote = document.documentElement.hasAttribute('data-data-base');
+      const v = useRemote ? '' : '';
       loading = Promise.all([
-        loadScript('data/search.js?v=d77e7e85240a727e', 'HANNOM_PUBLIC_DATA'),
-        loadScript('data/pos.js?v=44b642c184c09d49', 'HANNOM_POS').catch(() => {}),
-        loadScript('data/ids.js?v=df4a8c4f33bdb6b9', 'HANNOM_IDS').catch(() => {}),
-        loadScript('data/wg.js?v=441f5325bf175d0e', 'HANNOM_WG').catch(() => {}),
-        loadScript('data/derive.js?v=c3dcfa28c7fb49c3', 'HANNOM_DERIVE').catch(() => {})
+        loadScript(useRemote ? dataUrl('search.js') : 'data/search.js?v=caa28b1089bc480f', 'HANNOM_PUBLIC_DATA'),
+        loadScript(useRemote ? dataUrl('pos.js') : 'data/pos.js?v=44b642c184c09d49', 'HANNOM_POS').catch(() => {}),
+        loadScript(useRemote ? dataUrl('ids.js') : 'data/ids.js?v=df4a8c4f33bdb6b9', 'HANNOM_IDS').catch(() => {}),
+        loadScript(useRemote ? dataUrl('wg.js') : 'data/wg.js?v=441f5325bf175d0e', 'HANNOM_WG').catch(() => {}),
+        loadScript(useRemote ? dataUrl('derive.js') : 'data/derive.js?v=c3dcfa28c7fb49c3', 'HANNOM_DERIVE').catch(() => {})
       ]).then(() => {
         index = prepareIndex(window.HANNOM_PUBLIC_DATA);
         return index;
@@ -480,6 +486,7 @@
   }
   window.HANNOM_PUBLIC_SEARCH = {
     loadScript,
+    dataUrl,
     searchFor(text) {
       setTab('search');
       jumpSearch(text);
