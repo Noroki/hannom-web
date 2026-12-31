@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-snapshot>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="搜尋漢喃字、越南語讀音及詞語，並提供國語字與喃字互轉。">
+<title>漢喃大典</title>
+<link rel="stylesheet" href="search.css?v=944585027dc8fb7f">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="?" id="brandLink">
+      <img class="brand-avatar" src="mascot.jpg?v=74bcc6d9e42f43e7" alt="漢喃大典看板娘" width="32" height="32">
+      <span class="brand-text">漢喃大典</span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="功能切換">
+      <button id="tabSearch" class="tab on" type="button" role="tab" aria-selected="true" aria-controls="viewSearch">查詢</button>
+      <button id="tabTrans" class="tab" type="button" role="tab" aria-selected="false" aria-controls="viewTrans">轉寫</button>
+    </nav>
+    <button id="btnTheme" class="theme-btn" type="button" title="切換深／淺色" aria-label="切換深／淺色">☾</button>
+  </div>
+</header>
+<main class="page">
+  <section id="viewSearch" role="tabpanel" aria-labelledby="tabSearch">
+    <div class="hero">
+      <h1>漢喃查詢</h1>
+      <p>輸入漢喃字、越南語國語字（有無聲調皆可）或詞語，一次查詢。</p>
+    </div>
+    <form id="searchForm" class="search" role="search">
+      <label class="sr-only" for="query">搜尋漢喃字、越南語讀音或詞語</label>
+      <input id="query" type="search" placeholder="例如：字、chữ、chữ Nôm、𡗶…" autocomplete="off">
+      <button type="submit">搜尋</button>
+    </form>
+    <div class="suggest" aria-label="隨機推介查詢詞">
+      <span class="suggest-label">試吓查</span>
+      <div id="suggestChips" class="suggest-chips"></div>
+      <button id="btnShuffle" class="suggest-refresh" type="button" title="換一批推介詞">↻ 換一批</button>
+    </div>
+    <div id="resultBar" class="result-bar" hidden>
+      <div class="result-bar-left">
+        <button id="btnBack" class="back-btn" type="button" hidden>← 返回</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="kind-tabs" role="group" aria-label="篩選結果類型">
+        <button class="kind-tab on" type="button" data-kind="all">全部</button>
+        <button class="kind-tab" type="button" data-kind="字">字</button>
+        <button class="kind-tab" type="button" data-kind="詞">詞</button>
+      </div>
+    </div>
+    <p id="idleStatus" class="status idle" role="status" aria-live="polite" hidden></p>
+    <section id="results" class="results" aria-label="搜尋結果"></section>
+    <button id="more" class="more" type="button" hidden>顯示更多</button>
+  </section>
+
+  <section id="viewTrans" role="tabpanel" aria-labelledby="tabTrans" hidden>
+    <div class="hero">
+      <h1>漢喃轉寫</h1>
+      <p>自動判斷輸入方向：貼國語字轉喃字，貼喃字反查讀音，亦支援混排。</p>
+    </div>
+    <div class="tr-card">
+      <label class="sr-only" for="trIn">輸入越南語國語字或喃字</label>
+      <textarea id="trIn" rows="5" spellcheck="false" placeholder="貼越南語國語字（一句或一段），或貼喃字查讀音…"></textarea>
+      <div class="tr-actions">
+        <button id="btnTr" class="primary" type="button">轉寫／查詢</button>
+        <button id="btnCopy" class="secondary" type="button">複製喃字</button>
+        <button id="btnCopyVi" class="secondary" type="button">複製國語字</button>
+        <button id="btnTrClear" class="secondary" type="button">清空</button>
+        <select id="selTrEngine" class="tr-select" title="繁中翻譯引擎" aria-label="繁中翻譯引擎">
+          <option value="google">翻譯：Google</option>
+          <option value="mymemory">翻譯：MyMemory</option>
+          <option value="off">關閉翻譯</option>
+        </select>
+      </div>
+    </div>
+    <p id="trStatus" class="status" role="status" aria-live="polite">輸入文字後按「轉寫／查詢」（或 Ctrl + Enter）。</p>
+    <div id="trOut" class="tr-out"></div>
+    <div id="trPanel" class="tr-panel" hidden></div>
+  </section>
+</main>
+<script src="search-data.js?v=f9d9821d5515e3ed"></script>
+<script src="search.js?v=a76ddcf4850c6086"></script>
+<script src="search-trans.js?v=c044f5c761fce17d"></script>
+</body>
+</html>
