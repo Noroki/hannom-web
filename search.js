@@ -99,6 +99,24 @@
   };
   const tr = k => (I18N[lang] && I18N[lang][k]) || I18N['zh-Hant'][k];
   const judgeLabel = v => (I18N[lang].judge && I18N[lang].judge[v]) || v;
+  function refineJudge(rawJudge, ety) {
+    const j = String(rawJudge || '').trim();
+    const text = String(ety || '').trim();
+    if (!text) return j;
+    if (/標示此詞源不完整|此詞源缺失或不完整|詞源不完整／待補/.test(text)) return 'N/A';
+    const headClause = text.split(/[。.]|另比較|比較|同源：|Compare\b/i)[0] || text;
+    if (/(源自|借自|來自|from)\s*(法語|英語|葡語|日語|俄語|拉丁語|荷蘭語|西班牙語|高棉語|泰語|占語|馬來語|French|English)/i.test(headClause)) {
+      return '借詞';
+    }
+    if (/\bNSV\b|非漢越讀音|非漢越音/.test(headClause)) return 'NSV';
+    if (/(派生自|借自|來自|from)\s*[^。.;]{0,16}(上古漢語|古漢越|早期漢越|\bOC\b|Old Chinese|Old Sino-Vietnamese)/i.test(headClause)) {
+      return 'OC';
+    }
+    if (/(源自|來自|from)\s*(原始越語|原始孟高棉|原始越芒|原始南亞語|Proto-Vietic|Proto-Mon-Khmer|Proto-Austroasiatic)/i.test(headClause)) {
+      return 'V';
+    }
+    return j;
+  }
   const T2S_FROM = '漢喃國語無聲調詞與查詢轉寫輸入例或試換顯結構異體推導標記準表備註義項詞源展開餘個暫釋僅供參還原數點機譯說為經讀寫來對應間後層長連雙簡繁淺深動處會這進麼裡誰樣說當過學實見門開關問題時發動電書長車馬鳥魚龍風雲雨雪點線面';
   const T2S_TO   = '汉喃国语无声调词与查询转写输入例或试换显结构异体推导标记准表备注义项词源展开余个暂释仅供参还原数点机译说为经读写来对应间后层长连双简繁浅深动处会这进么里谁样说当过学实见门开关问题时发动电书长车马鸟鱼龙风云雨雪点线面';
   const T2S_MAP = new Map();
@@ -631,9 +649,12 @@
     const heading = addText(card, 'div', 'heading', '');
     addText(heading, 'h2', '', item.head);
     if (item.reading) addText(heading, 'span', 'reading', item.reading);
-    if (item.judge) {
-      const cls = item.judge === 'SV' ? 'tag sv' : (item.judge === '非SV' || item.judge === 'NSV') ? 'tag nsv' : 'tag warn';
-      addText(heading, 'span', cls, judgeLabel(item.judge));
+    const displayJudge = refineJudge(item.judge, ety);
+    if (displayJudge) {
+      const cls = (displayJudge === 'SV' || displayJudge === 'OC') ? 'tag sv'
+        : (displayJudge === '非SV' || displayJudge === 'NSV' || displayJudge === 'V') ? 'tag nsv'
+        : 'tag warn';
+      addText(heading, 'span', cls, judgeLabel(displayJudge));
     }
     const ids = idsOf(item.head);
     if (ids) {
