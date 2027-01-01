@@ -449,9 +449,22 @@
     const cleanExample = item.example
       ? item.example.replace(/\s*※(?:𡨸|字)翻音\s*/gu, ' ').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').trim()
       : '';
-    if (cleanExample || item.note) {
+    if (cleanExample) {
+      const exParts = cleanExample.split(/[,;；]/).map(s => s.trim()).filter(Boolean);
+      const row = addText(card, 'div', 'card-meta links', '');
+      addText(row, 'span', 'meta-label', '詞群');
+      const wrap = addText(row, 'div', 'mini-chips', '');
+      for (const p of exParts) {
+        const m = p.match(/^([\u2E80-\u2FFF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{3347F}]+)\s+(.+)$/u);
+        const label = m ? m[1] + ' (' + m[2] + ')' : p;
+        const target = m ? m[2] : p;
+        const btn = addText(wrap, 'button', 'mini-chip word', label);
+        btn.type = 'button';
+        btn.addEventListener('click', () => jumpSearch(target));
+      }
+    }
+    if (item.note) {
       const dlBot = addText(card, 'dl', 'kv', '');
-      addKv(dlBot, '詞群', cleanExample);
       addKv(dlBot, '備註', item.note);
     }
 
