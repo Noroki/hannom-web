@@ -9,7 +9,7 @@
     'học', 'thơ', 'đường', 'sông', 'mưa', 'biển', 'nắng', 'lòng', 'bạn', 'quê',
     '𡨸', '𡗶', '𡐙', '𣈜', '𣇞', '𫡠', '𢠩', '𦓡', '𡮣', '𠓺'
   ];
-  const JUDGE_LABEL = { SV: 'SV 漢越', '非SV': 'NSV 喃音', '未定': '未定', '衝突': '衝突' };
+  const JUDGE_LABEL = { SV: 'SV 漢越', NSV: 'NSV 非漢越', OC: 'OC 上古借詞', '純越詞': '純越詞', '借詞': '借詞', '詞源未明': '詞源未明', '非SV': 'NSV 喃音', '未定': '未定', '衝突': '衝突' };
   let loading = null;
   let index = null;
   let pools = { etys: [], forms: [], terms: [] };
@@ -110,7 +110,10 @@
       ? { etys: [], forms: [], terms: [] }
       : { etys: payload.etys || [], forms: payload.forms || [], terms: payload.terms || [] };
     return entries.map(row => {
-      const [type, head, reading, rawMeaning, example, estimated, judge, zone, rmark, note, senseRows, etyId, formsId, termsId, etyGroups] = row;
+      const [type, rawHead, reading, rawMeaning, example, estimated, judge, zone, rmark, note, senseRows, etyId, formsId, termsId, etyGroups] = row;
+      const head = type === '詞' && rawHead
+        ? String(rawHead).replace(/\s*※?(?:𡨸|字)翻音\s*/gu, '').trim()
+        : rawHead;
       const sRows = Array.isArray(senseRows) ? senseRows : [];
       const meaning = rawMeaning || (sRows.length ? sRows.map(([, , g, z]) => z ? g + '（' + z + '）' : g).join('；') : '');
       const item = {
@@ -135,19 +138,33 @@
     const base = document.documentElement.getAttribute('data-data-base') || 'data/';
     return (base.endsWith('/') ? base : base + '/') + name;
   }
+  let auxLoading = null;
+  let auxLoaded = false;
+  function ensureAuxData() {
+    if (auxLoaded) return Promise.resolve();
+    if (auxLoading) return auxLoading;
+    const isSnap = document.documentElement.hasAttribute('data-snapshot');
+    const useRemote = document.documentElement.hasAttribute('data-data-base');
+    const url = (name, localVer) => isSnap
+      ? (useRemote ? dataUrl(name) : 'data/' + name + '?v=' + localVer)
+      : 'data/' + name + '?v=' + localVer;
+    auxLoading = Promise.all([
+      loadScript(url('pos.js', isSnap ? '44b642c184c09d49' : '20261206d'), 'HANNOM_POS').catch(() => {}),
+      loadScript(url('ids.js', isSnap ? 'df4a8c4f33bdb6b9' : '20261201b'), 'HANNOM_IDS').catch(() => {}),
+      loadScript(url('wg.js', isSnap ? '441f5325bf175d0e' : '20261201c'), 'HANNOM_WG').catch(() => {}),
+      loadScript(url('derive.js', isSnap ? 'c3dcfa28c7fb49c3' : '20261206d'), 'HANNOM_DERIVE').catch(() => {})
+    ]).then(() => { auxLoaded = true; });
+    return auxLoading;
+  }
   function ensureData() {
     if (index) return Promise.resolve(index);
     if (loading) return loading;
     if (document.documentElement.hasAttribute('data-snapshot')) {
       const useRemote = document.documentElement.hasAttribute('data-data-base');
-      const v = useRemote ? '' : '';
-      loading = Promise.all([
-        loadScript(useRemote ? dataUrl('search.js') : 'data/search.js?v=caa28b1089bc480f', 'HANNOM_PUBLIC_DATA'),
-        loadScript(useRemote ? dataUrl('pos.js') : 'data/pos.js?v=44b642c184c09d49', 'HANNOM_POS').catch(() => {}),
-        loadScript(useRemote ? dataUrl('ids.js') : 'data/ids.js?v=df4a8c4f33bdb6b9', 'HANNOM_IDS').catch(() => {}),
-        loadScript(useRemote ? dataUrl('wg.js') : 'data/wg.js?v=441f5325bf175d0e', 'HANNOM_WG').catch(() => {}),
-        loadScript(useRemote ? dataUrl('derive.js') : 'data/derive.js?v=c3dcfa28c7fb49c3', 'HANNOM_DERIVE').catch(() => {})
-      ]).then(() => {
+      loading = loadScript(
+        useRemote ? dataUrl('search.js') : 'data/search.js?v=caa28b1089bc480f',
+        'HANNOM_PUBLIC_DATA'
+      ).then(() => {
         index = prepareIndex(window.HANNOM_PUBLIC_DATA);
         return index;
       }).catch(err => { loading = null; throw err; });
@@ -282,11 +299,39 @@
     const card = document.createElement('article');
     card.className = 'result detail-card';
 
-    const heading = addText(card, 'div', 'heading', '');
+    const ety = item.etyId >= 0 ? pools.etys[item.etyId] : '';
+    const forms = item.formsId >= 0 ? pools.forms[item.formsId] : null;
+    const terms = item.termsId >= 0 ? pools.terms[item.termsId] : null;
+    const hasEtyGroups = item.etyGroups && item.etyGroups.length > 1;
+    const senseCount = hasEtyGroups
+      ? item.etyGroups.reduce((n, g) => n + (Array.isArray(g[2]) ? g[2].length : 0), 0)
+      : item.senseRows.length;
+
+    let previewText = '';
+    const firstSense = hasEtyGroups
+      ? (item.etyGroups.find(g => Array.isArray(g[2]) && g[2].length) || [0, 0, []])[2][0]
+      : item.senseRows[0];
+    if (firstSense) {
+      previewText = firstSense[3] || firstSense[2] || '';
+    } else if (item.meaning) {
+      previewText = item.meaning;
+    } else if (item.example) {
+      previewText = item.example;
+    }
+    previewText = String(previewText || '').replace(/\s+/g, ' ').trim();
+    if (previewText.length > 72) previewText = previewText.slice(0, 72) + '…';
+
+    const details = document.createElement('details');
+    details.className = 'card-fold';
+    const summary = document.createElement('summary');
+    summary.className = 'card-summary-wrap';
+    details.appendChild(summary);
+
+    const heading = addText(summary, 'div', 'heading', '');
     addText(heading, 'h2', '', item.head);
     if (item.reading) addText(heading, 'span', 'reading', item.reading);
     if (item.judge) {
-      const cls = item.judge === 'SV' ? 'tag sv' : item.judge === '非SV' ? 'tag nsv' : 'tag warn';
+      const cls = item.judge === 'SV' ? 'tag sv' : (item.judge === '非SV' || item.judge === 'NSV') ? 'tag nsv' : 'tag warn';
       addText(heading, 'span', cls, JUDGE_LABEL[item.judge] || item.judge);
     }
     const ids = idsOf(item.head);
@@ -296,17 +341,30 @@
     }
     const copyBtn = addText(heading, 'button', 'copy-head', '複製');
     copyBtn.type = 'button';
-    copyBtn.addEventListener('click', () => copyText(item.head, copyBtn));
+    copyBtn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      copyText(item.head, copyBtn);
+    });
+    const chev = addText(heading, 'span', 'fold-chev', '▸');
+    chev.setAttribute('aria-hidden', 'true');
+
+    const prevLine = addText(summary, 'div', 'card-preview', '');
+    addText(prevLine, 'span', previewText ? 'card-preview-txt' : 'card-preview-txt muted', previewText || '暫無釋義');
+    const counts = [];
+    if (senseCount) counts.push(senseCount + ' 義項');
+    if (hasEtyGroups) counts.push(item.etyGroups.length + ' 詞源');
+    else if (ety) counts.push('有詞源');
+    if (terms && terms.length) counts.push(terms.length + ' 派生詞');
+    if (counts.length) addText(prevLine, 'span', 'card-preview-meta', counts.join(' · '));
+
+    const body = addText(details, 'div', 'card-body', '');
 
     const posRow = buildPosRow(item.reading);
-    if (posRow) card.appendChild(posRow);
+    if (posRow) body.appendChild(posRow);
 
     const deriveRow = buildDeriveRow(item.head);
-    if (deriveRow) card.appendChild(deriveRow);
-
-    const ety = item.etyId >= 0 ? pools.etys[item.etyId] : '';
-    const forms = item.formsId >= 0 ? pools.forms[item.formsId] : null;
-    const terms = item.termsId >= 0 ? pools.terms[item.termsId] : null;
+    if (deriveRow) body.appendChild(deriveRow);
 
     const renderForms = (parent, list, compact) => {
       if (!list || !list.length) return;
@@ -340,17 +398,17 @@
     };
 
     if (item.rmark || item.zone) {
-      const dlTop = addText(card, 'dl', 'kv', '');
+      const dlTop = addText(body, 'dl', 'kv', '');
       addKv(dlTop, 'R 標記', item.rmark);
       addKv(dlTop, '準表', item.zone);
     }
 
-    if (item.etyGroups && item.etyGroups.length > 1) {
+    if (hasEtyGroups) {
       const formIds = new Set(item.etyGroups.map(g => g[1]));
       const sharedForms = formIds.size === 1 && forms && forms.length;
-      if (sharedForms) renderForms(card, forms, false);
+      if (sharedForms) renderForms(body, forms, false);
       item.etyGroups.forEach(([gEtyId, gFormsId, gSenses], gi) => {
-        const wrap = addText(card, 'div', 'ety-wrap', '');
+        const wrap = addText(body, 'div', 'ety-wrap', '');
         const headRow = addText(wrap, 'div', 'ety-wrap-h', '');
         addText(headRow, 'span', 'ety-n', '詞源 ' + (gi + 1));
         const gEty = gEtyId >= 0 ? pools.etys[gEtyId] : '';
@@ -359,36 +417,80 @@
         renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '');
       });
     } else {
-      renderForms(card, forms, false);
+      renderForms(body, forms, false);
       if (ety) {
-        const etyEl = addText(card, 'div', 'card-meta', '');
+        const etyEl = addText(body, 'div', 'card-meta', '');
         addText(etyEl, 'span', 'meta-label', '詞源');
         addText(etyEl, 'span', 'meta-body', ety);
       }
-      renderSensesBox(card, item.senseRows, item.meaning);
+      renderSensesBox(body, item.senseRows, item.meaning);
     }
 
     const cleanExample = item.example
       ? item.example.replace(/\s*※(?:𡨸|字)翻音\s*/gu, ' ').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').trim()
       : '';
     if (cleanExample || item.note) {
-      const dlBot = addText(card, 'dl', 'kv', '');
+      const dlBot = addText(body, 'dl', 'kv', '');
       addKv(dlBot, '詞群', cleanExample);
       addKv(dlBot, '備註', item.note);
     }
 
     if (terms && terms.length) {
-      const row = addText(card, 'div', 'card-meta links', '');
+      const row = addText(body, 'div', 'card-meta links', '');
       addText(row, 'span', 'meta-label', '派生詞');
       const wrap = addText(row, 'div', 'mini-chips', '');
       for (const t of terms) {
         const wg = wgGlossOf(t);
         const btn = addText(wrap, 'button', 'mini-chip word', wg ? t + ' · ' + wg : t);
         btn.type = 'button';
+        btn.dataset.term = t;
         if (wg) btn.title = wg;
         btn.addEventListener('click', () => jumpSearch(t));
       }
     }
+
+    if (!auxLoaded) {
+      let hydrated = false;
+      details.addEventListener('toggle', () => {
+        if (!details.open || hydrated) return;
+        hydrated = true;
+        ensureAuxData().then(() => {
+          if (!body.querySelector('.pos-row')) {
+            const p = buildPosRow(item.reading);
+            if (p) body.prepend(p);
+          }
+          if (!body.querySelector('.derive-row')) {
+            const d = buildDeriveRow(item.head);
+            if (d) {
+              const after = body.querySelector('.pos-row');
+              if (after && after.nextSibling) body.insertBefore(d, after.nextSibling);
+              else if (after) after.after(d);
+              else body.prepend(d);
+            }
+          }
+          if (!heading.querySelector('.ids-badge')) {
+            const newIds = idsOf(item.head);
+            if (newIds) {
+              const b = document.createElement('span');
+              b.className = 'ids-badge';
+              b.textContent = '結構 ' + newIds;
+              b.title = '表意文字描述序列 (IDS)：' + newIds;
+              heading.insertBefore(b, copyBtn);
+            }
+          }
+          body.querySelectorAll('.mini-chip.word').forEach(btn => {
+            const t = btn.dataset.term;
+            const wg = wgGlossOf(t);
+            if (wg) {
+              btn.textContent = t + ' · ' + wg;
+              btn.title = wg;
+            }
+          });
+        });
+      });
+    }
+
+    card.appendChild(details);
     return card;
   }
   function buildWordCard(item) {

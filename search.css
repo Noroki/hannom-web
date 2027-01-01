@@ -18,7 +18,7 @@
   --shadow-sm:0 1px 2px rgba(17,45,48,.05),0 6px 18px rgba(17,158,150,.07);
   --shadow-md:0 10px 28px rgba(17,45,48,.11);
   --nom:"Minh Nguyen","Han-Nom Minh","TH-Tshyn-P1","TH-Tshyn-P2","TH-Tshyn-P0","HanaMinB",serif;
-  --ui:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  --ui:"Be Vietnam Pro","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -145,6 +145,7 @@ a{color:inherit;text-decoration:none}
   min-width:0;flex:1;
   border:0;background:transparent;color:var(--fg);
   padding:11px 14px;font:inherit;font-size:16px;
+  font-family:"Be Vietnam Pro",var(--nom),var(--ui);
 }
 .search input:focus{outline:none}
 .search button,.more,.tr-actions .primary{
@@ -245,6 +246,28 @@ a{color:inherit;text-decoration:none}
 
 /* Detail card layout matching maintenance site */
 .detail-card .heading h2{font-size:34px;line-height:1.2}
+.card-fold{display:block}
+.card-summary-wrap{list-style:none;cursor:pointer;display:block}
+.card-summary-wrap::-webkit-details-marker{display:none}
+.fold-chev{
+  color:var(--muted);font-size:14px;line-height:1;
+  transition:transform .15s ease,color .15s ease;
+  user-select:none;padding-left:2px;
+}
+.card-fold[open] .fold-chev{transform:rotate(90deg);color:var(--accent)}
+.card-preview{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  margin-top:6px;font-size:13px;line-height:1.5;
+}
+.card-preview-txt{
+  color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+}
+.card-preview-txt.muted{color:var(--muted)}
+.card-preview-meta{
+  flex-shrink:0;color:var(--muted);font-size:12px;white-space:nowrap;
+}
+.card-fold[open] .card-preview{display:none}
+.card-body{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
 .tag{
   font-size:12px;font-weight:700;
   padding:2px 9px;border-radius:999px;
