@@ -152,6 +152,7 @@
       loadScript(url('pos.js', isSnap ? '44b642c184c09d49' : '20261206d'), 'HANNOM_POS').catch(() => {}),
       loadScript(url('ids.js', isSnap ? 'df4a8c4f33bdb6b9' : '20261201b'), 'HANNOM_IDS').catch(() => {}),
       loadScript(url('wg.js', isSnap ? '441f5325bf175d0e' : '20261201c'), 'HANNOM_WG').catch(() => {}),
+      loadScript('data/wg_extra.js?v=1311466bace69f3f', 'HANNOM_WG_EXTRA').catch(() => {}),
       loadScript(url('derive.js', isSnap ? 'c3dcfa28c7fb49c3' : '20261206d'), 'HANNOM_DERIVE').catch(() => {})
     ]).then(() => { auxLoaded = true; });
     return auxLoading;
@@ -255,11 +256,15 @@
     return I[head] || '';
   }
   function wgGlossOf(term) {
+    if (!term) return '';
+    const k = String(term).toLowerCase().trim();
+    const EX = window.HANNOM_WG_EXTRA;
     const W = window.HANNOM_WG;
-    if (!W || !term) return '';
-    const v = W[String(term).toLowerCase().trim()];
-    if (!v || !v[0]) return '';
-    const first = String(v[0]).split(/[；;]/)[0].trim();
+    const v = (EX && EX[k]) || (W && W[k]) || null;
+    if (!v) return '';
+    const raw = v[0] || v[1] || '';
+    if (!raw) return '';
+    const first = String(raw).split(/[；;]/)[0].trim();
     return first.length > 28 ? first.slice(0, 28) + '…' : first;
   }
   function buildPosRow(reading) {
@@ -498,10 +503,12 @@
     const key = String(item.reading || item.head || '').toLowerCase().trim();
     const renderWordGloss = () => {
       meaningBox.replaceChildren();
+      const EX = window.HANNOM_WG_EXTRA;
       const W = window.HANNOM_WG;
+      const ex = (EX && key && EX[key]) || null;
       const wg = (W && key && W[key]) || null;
-      const zh = item.meaning || (wg && wg[0]) || '';
-      const orig = (wg && wg[1]) || '';
+      const zh = (ex && ex[0]) || item.meaning || (wg && wg[0]) || '';
+      const orig = (ex && ex[1]) || (wg && wg[1]) || '';
       if (zh && orig && orig !== zh) {
         addText(meaningBox, 'p', 'meaning', zh);
         addText(meaningBox, 'p', 'meaning-en', orig);
@@ -583,7 +590,18 @@
           item.key.startsWith(q) || item.readingKey.startsWith(q) ? 2 :
           item.foldedKey === folded ? 3 : item.foldedReading === folded ? 4 :
           item.foldedKey.startsWith(folded) || item.foldedReading.startsWith(folded) ? 5 : 6;
-        return score(a) - score(b);
+        const hasContent = item => {
+          if (item.type === '字') {
+            if (item.rmark === '×') return 2;
+            const hasSenses = item.senseRows.length > 0 || (item.etyGroups && item.etyGroups.some(g => Array.isArray(g[2]) && g[2].length));
+            return (hasSenses || item.meaning) ? 0 : 1;
+          }
+          const EX = window.HANNOM_WG_EXTRA;
+          const k = String(item.reading || item.head || '').toLowerCase().trim();
+          const hasWg = EX && k && EX[k] && (EX[k][0] || EX[k][1]);
+          return (item.meaning || hasWg) ? 0 : 1;
+        };
+        return score(a) - score(b) || hasContent(a) - hasContent(b);
       });
       kindFilter = 'all';
       $('#idleStatus').hidden = true;
