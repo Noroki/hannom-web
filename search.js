@@ -788,7 +788,7 @@
       addText(row, 'span', 'meta-label', tr('example'));
       const wrap = addText(row, 'div', 'mini-chips', '');
       for (const p of exParts) {
-        const m = p.match(/^([\u2E80-\u2FFF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{3347F}]+)\s+(.+)$/u);
+        const m = p.match(/^([\u2E80-\u2FFF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFE00-\uFE0F\u{20000}-\u{3347F}\u{E0100}-\u{E01EF}]+)\s+(.+)$/u);
         const label = m ? m[1] + ' (' + m[2] + ')' : p;
         const target = m ? m[2] : p;
         const btn = addText(wrap, 'button', 'mini-chip word', label);
