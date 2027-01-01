@@ -374,17 +374,17 @@
         rows.slice(0, limit).forEach(r => renderSenseLine(box, r));
         if (rows.length > limit) {
           const rest = rows.slice(limit);
-          const openLabel = '展開其餘 ' + rest.length + ' 個義項';
           const fold = document.createElement('details');
           fold.className = 'senses-fold';
           const sum = document.createElement('summary');
           sum.className = 'fold-link senses-fold-sum';
-          sum.textContent = openLabel;
+          sum.textContent = '展開其餘 ' + rest.length + ' 個義項';
           fold.appendChild(sum);
           rest.forEach(r => renderSenseLine(fold, r));
-          fold.addEventListener('toggle', () => {
-            sum.textContent = fold.open ? '收起義項' : openLabel;
-          });
+          const foot = addText(fold, 'div', 'senses-fold-foot', '');
+          const collapseSensesBtn = addText(foot, 'button', 'fold-link fold-btn', '收起義項 ▲');
+          collapseSensesBtn.type = 'button';
+          collapseSensesBtn.addEventListener('click', () => { fold.open = false; });
           box.appendChild(fold);
         }
       } else if (fallbackMeaning) {
