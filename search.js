@@ -303,31 +303,8 @@
     const forms = item.formsId >= 0 ? pools.forms[item.formsId] : null;
     const terms = item.termsId >= 0 ? pools.terms[item.termsId] : null;
     const hasEtyGroups = item.etyGroups && item.etyGroups.length > 1;
-    const senseCount = hasEtyGroups
-      ? item.etyGroups.reduce((n, g) => n + (Array.isArray(g[2]) ? g[2].length : 0), 0)
-      : item.senseRows.length;
 
-    let previewText = '';
-    const firstSense = hasEtyGroups
-      ? (item.etyGroups.find(g => Array.isArray(g[2]) && g[2].length) || [0, 0, []])[2][0]
-      : item.senseRows[0];
-    if (firstSense) {
-      previewText = firstSense[3] || firstSense[2] || '';
-    } else if (item.meaning) {
-      previewText = item.meaning;
-    } else if (item.example) {
-      previewText = item.example;
-    }
-    previewText = String(previewText || '').replace(/\s+/g, ' ').trim();
-    if (previewText.length > 72) previewText = previewText.slice(0, 72) + '…';
-
-    const details = document.createElement('details');
-    details.className = 'card-fold';
-    const summary = document.createElement('summary');
-    summary.className = 'card-summary-wrap';
-    details.appendChild(summary);
-
-    const heading = addText(summary, 'div', 'heading', '');
+    const heading = addText(card, 'div', 'heading', '');
     addText(heading, 'h2', '', item.head);
     if (item.reading) addText(heading, 'span', 'reading', item.reading);
     if (item.judge) {
@@ -341,30 +318,13 @@
     }
     const copyBtn = addText(heading, 'button', 'copy-head', '複製');
     copyBtn.type = 'button';
-    copyBtn.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      copyText(item.head, copyBtn);
-    });
-    const chev = addText(heading, 'span', 'fold-chev', '▸');
-    chev.setAttribute('aria-hidden', 'true');
+    copyBtn.addEventListener('click', () => copyText(item.head, copyBtn));
 
-    const prevLine = addText(summary, 'div', 'card-preview', '');
-    addText(prevLine, 'span', previewText ? 'card-preview-txt' : 'card-preview-txt muted', previewText || '暫無釋義');
-    const counts = [];
-    if (senseCount) counts.push(senseCount + ' 義項');
-    if (hasEtyGroups) counts.push(item.etyGroups.length + ' 詞源');
-    else if (ety) counts.push('有詞源');
-    if (terms && terms.length) counts.push(terms.length + ' 派生詞');
-    if (counts.length) addText(prevLine, 'span', 'card-preview-meta', counts.join(' · '));
-
-    const body = addText(details, 'div', 'card-body', '');
-
+    const auxSlot = addText(card, 'div', 'aux-slot', '');
     const posRow = buildPosRow(item.reading);
-    if (posRow) body.appendChild(posRow);
-
+    if (posRow) auxSlot.appendChild(posRow);
     const deriveRow = buildDeriveRow(item.head);
-    if (deriveRow) body.appendChild(deriveRow);
+    if (deriveRow) auxSlot.appendChild(deriveRow);
 
     const renderForms = (parent, list, compact) => {
       if (!list || !list.length) return;
@@ -379,16 +339,46 @@
         btn.addEventListener('click', () => jumpSearch(f));
       }
     };
+    const renderEtyText = (parent, cls, text) => {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      if (clean.length <= 120) {
+        addText(parent, 'span', cls, clean);
+        return;
+      }
+      const fold = document.createElement('details');
+      fold.className = 'ety-fold';
+      const sum = document.createElement('summary');
+      sum.className = cls + ' ety-fold-sum';
+      sum.textContent = clean.slice(0, 100) + '… ';
+      addText(sum, 'span', 'fold-link', '展開');
+      fold.appendChild(sum);
+      addText(fold, 'div', cls + ' ety-fold-full', clean);
+      parent.appendChild(fold);
+    };
+    const renderSenseLine = (parent, [idx, pos, gloss, zh]) => {
+      const line = addText(parent, 'div', 'u-gl', '');
+      if (idx) addText(line, 'b', 'u-idx', '#' + idx);
+      if (pos) addText(line, 'span', 'u-pos', pos);
+      const txt = addText(line, 'span', 'u-txt', gloss);
+      if (zh) addText(txt, 'span', 'u-zh', '（' + zh + '）');
+    };
     const renderSensesBox = (parent, rows, fallbackMeaning) => {
       const box = addText(parent, 'div', 'cur-box', '');
       addText(box, 'h3', '', rows.length > 1 ? '義項（' + rows.length + ' 個）' : '義項');
       if (rows.length) {
-        for (const [idx, pos, gloss, zh] of rows) {
-          const line = addText(box, 'div', 'u-gl', '');
-          if (idx) addText(line, 'b', 'u-idx', '#' + idx);
-          if (pos) addText(line, 'span', 'u-pos', pos);
-          const txt = addText(line, 'span', 'u-txt', gloss);
-          if (zh) addText(txt, 'span', 'u-zh', '（' + zh + '）');
+        const limit = 3;
+        rows.slice(0, limit).forEach(r => renderSenseLine(box, r));
+        if (rows.length > limit) {
+          const rest = rows.slice(limit);
+          const fold = document.createElement('details');
+          fold.className = 'senses-fold';
+          const sum = document.createElement('summary');
+          sum.className = 'fold-link senses-fold-sum';
+          sum.textContent = '展開其餘 ' + rest.length + ' 個義項';
+          fold.appendChild(sum);
+          rest.forEach(r => renderSenseLine(fold, r));
+          box.appendChild(fold);
         }
       } else if (fallbackMeaning) {
         addText(box, 'div', 'u-gl', fallbackMeaning);
@@ -398,7 +388,7 @@
     };
 
     if (item.rmark || item.zone) {
-      const dlTop = addText(body, 'dl', 'kv', '');
+      const dlTop = addText(card, 'dl', 'kv', '');
       addKv(dlTop, 'R 標記', item.rmark);
       addKv(dlTop, '準表', item.zone);
     }
@@ -406,37 +396,37 @@
     if (hasEtyGroups) {
       const formIds = new Set(item.etyGroups.map(g => g[1]));
       const sharedForms = formIds.size === 1 && forms && forms.length;
-      if (sharedForms) renderForms(body, forms, false);
+      if (sharedForms) renderForms(card, forms, false);
       item.etyGroups.forEach(([gEtyId, gFormsId, gSenses], gi) => {
-        const wrap = addText(body, 'div', 'ety-wrap', '');
+        const wrap = addText(card, 'div', 'ety-wrap', '');
         const headRow = addText(wrap, 'div', 'ety-wrap-h', '');
         addText(headRow, 'span', 'ety-n', '詞源 ' + (gi + 1));
         const gEty = gEtyId >= 0 ? pools.etys[gEtyId] : '';
-        if (gEty) addText(headRow, 'span', 'ety-wrap-t', gEty);
+        if (gEty) renderEtyText(headRow, 'ety-wrap-t', gEty);
         if (!sharedForms && gFormsId >= 0) renderForms(wrap, pools.forms[gFormsId], true);
         renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '');
       });
     } else {
-      renderForms(body, forms, false);
+      renderForms(card, forms, false);
       if (ety) {
-        const etyEl = addText(body, 'div', 'card-meta', '');
+        const etyEl = addText(card, 'div', 'card-meta', '');
         addText(etyEl, 'span', 'meta-label', '詞源');
-        addText(etyEl, 'span', 'meta-body', ety);
+        renderEtyText(etyEl, 'meta-body', ety);
       }
-      renderSensesBox(body, item.senseRows, item.meaning);
+      renderSensesBox(card, item.senseRows, item.meaning);
     }
 
     const cleanExample = item.example
       ? item.example.replace(/\s*※(?:𡨸|字)翻音\s*/gu, ' ').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').trim()
       : '';
     if (cleanExample || item.note) {
-      const dlBot = addText(body, 'dl', 'kv', '');
+      const dlBot = addText(card, 'dl', 'kv', '');
       addKv(dlBot, '詞群', cleanExample);
       addKv(dlBot, '備註', item.note);
     }
 
     if (terms && terms.length) {
-      const row = addText(body, 'div', 'card-meta links', '');
+      const row = addText(card, 'div', 'card-meta links', '');
       addText(row, 'span', 'meta-label', '派生詞');
       const wrap = addText(row, 'div', 'mini-chips', '');
       for (const t of terms) {
@@ -450,47 +440,36 @@
     }
 
     if (!auxLoaded) {
-      let hydrated = false;
-      details.addEventListener('toggle', () => {
-        if (!details.open || hydrated) return;
-        hydrated = true;
-        ensureAuxData().then(() => {
-          if (!body.querySelector('.pos-row')) {
-            const p = buildPosRow(item.reading);
-            if (p) body.prepend(p);
+      ensureAuxData().then(() => {
+        if (!auxSlot.querySelector('.pos-row')) {
+          const p = buildPosRow(item.reading);
+          if (p) auxSlot.appendChild(p);
+        }
+        if (!auxSlot.querySelector('.derive-row')) {
+          const d = buildDeriveRow(item.head);
+          if (d) auxSlot.appendChild(d);
+        }
+        if (!heading.querySelector('.ids-badge')) {
+          const newIds = idsOf(item.head);
+          if (newIds) {
+            const b = document.createElement('span');
+            b.className = 'ids-badge';
+            b.textContent = '結構 ' + newIds;
+            b.title = '表意文字描述序列 (IDS)：' + newIds;
+            heading.insertBefore(b, copyBtn);
           }
-          if (!body.querySelector('.derive-row')) {
-            const d = buildDeriveRow(item.head);
-            if (d) {
-              const after = body.querySelector('.pos-row');
-              if (after && after.nextSibling) body.insertBefore(d, after.nextSibling);
-              else if (after) after.after(d);
-              else body.prepend(d);
-            }
+        }
+        card.querySelectorAll('.mini-chip.word').forEach(btn => {
+          const t = btn.dataset.term;
+          const wg = wgGlossOf(t);
+          if (wg) {
+            btn.textContent = t + ' · ' + wg;
+            btn.title = wg;
           }
-          if (!heading.querySelector('.ids-badge')) {
-            const newIds = idsOf(item.head);
-            if (newIds) {
-              const b = document.createElement('span');
-              b.className = 'ids-badge';
-              b.textContent = '結構 ' + newIds;
-              b.title = '表意文字描述序列 (IDS)：' + newIds;
-              heading.insertBefore(b, copyBtn);
-            }
-          }
-          body.querySelectorAll('.mini-chip.word').forEach(btn => {
-            const t = btn.dataset.term;
-            const wg = wgGlossOf(t);
-            if (wg) {
-              btn.textContent = t + ' · ' + wg;
-              btn.title = wg;
-            }
-          });
         });
       });
     }
 
-    card.appendChild(details);
     return card;
   }
   function buildWordCard(item) {

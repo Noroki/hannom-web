@@ -246,28 +246,15 @@ a{color:inherit;text-decoration:none}
 
 /* Detail card layout matching maintenance site */
 .detail-card .heading h2{font-size:34px;line-height:1.2}
-.card-fold{display:block}
-.card-summary-wrap{list-style:none;cursor:pointer;display:block}
-.card-summary-wrap::-webkit-details-marker{display:none}
-.fold-chev{
-  color:var(--muted);font-size:14px;line-height:1;
-  transition:transform .15s ease,color .15s ease;
-  user-select:none;padding-left:2px;
-}
-.card-fold[open] .fold-chev{transform:rotate(90deg);color:var(--accent)}
-.card-preview{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-  margin-top:6px;font-size:13px;line-height:1.5;
-}
-.card-preview-txt{
-  color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
-}
-.card-preview-txt.muted{color:var(--muted)}
-.card-preview-meta{
-  flex-shrink:0;color:var(--muted);font-size:12px;white-space:nowrap;
-}
-.card-fold[open] .card-preview{display:none}
-.card-body{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.ety-fold{min-width:0;flex:1}
+.ety-fold-sum,.senses-fold-sum{list-style:none;cursor:pointer}
+.ety-fold-sum::-webkit-details-marker,.senses-fold-sum::-webkit-details-marker{display:none}
+.ety-fold[open] .ety-fold-sum{display:none}
+.fold-link{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
+.fold-link:hover{text-decoration:underline}
+.senses-fold{margin-top:6px}
+.senses-fold-sum{display:inline-block;padding:2px 0}
+.senses-fold[open] .senses-fold-sum{margin-bottom:4px;color:var(--muted)}
 .tag{
   font-size:12px;font-weight:700;
   padding:2px 9px;border-radius:999px;
