@@ -17,7 +17,7 @@
   --near-soft:#fdecf4;
   --shadow-sm:0 1px 2px rgba(17,45,48,.05),0 6px 18px rgba(17,158,150,.07);
   --shadow-md:0 10px 28px rgba(17,45,48,.11);
-  --nom:"Minh Nguyen","Jigmo Fallback","Han-Nom Minh","TH-Tshyn-P1","TH-Tshyn-P2","TH-Tshyn-P0","HanaMinB",serif;
+  --nom:"Minh Nguyen","Han-Nom Minh","TH-Tshyn-P1","TH-Tshyn-P2","TH-Tshyn-P0","TH-Tshyn-P16","HanaMinB","Jigmo Fallback","SimSun-ExtB","Noto Serif CJK TC",serif;
   --ui:"Be Vietnam Pro","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;
 }
 :root[data-theme="dark"]{
