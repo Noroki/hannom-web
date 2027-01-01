@@ -294,6 +294,21 @@
     addBadge('南', v[4], v[5]);
     return row.children.length ? row : null;
   }
+  function buildMcRow(head) {
+    const M = window.HANNOM_MC;
+    if (!M || !head) return null;
+    const positions = M[head];
+    if (!Array.isArray(positions) || !positions.length) return null;
+    const row = document.createElement('div');
+    row.className = 'derive-row mc-row';
+    addText(row, 'span', 'meta-label', '中古');
+    const wrap = addText(row, 'div', 'derive-chips', '');
+    for (const pos of positions) {
+      const chip = addText(wrap, 'span', 'derive-item', '');
+      addText(chip, 'span', 'derive-rd', pos);
+    }
+    return row;
+  }
   function buildDeriveRow(head) {
     const D = window.HANNOM_DERIVE;
     if (!D || !head) return null;
@@ -335,6 +350,8 @@
     const auxSlot = addText(card, 'div', 'aux-slot', '');
     const posRow = buildPosRow(item.reading);
     if (posRow) auxSlot.appendChild(posRow);
+    const mcRow = buildMcRow(item.head);
+    if (mcRow) auxSlot.appendChild(mcRow);
     const deriveRow = buildDeriveRow(item.head);
     if (deriveRow) auxSlot.appendChild(deriveRow);
 
@@ -487,7 +504,11 @@
           const p = buildPosRow(item.reading);
           if (p) auxSlot.appendChild(p);
         }
-        if (!auxSlot.querySelector('.derive-row')) {
+        if (!auxSlot.querySelector('.mc-row')) {
+          const m = buildMcRow(item.head);
+          if (m) auxSlot.appendChild(m);
+        }
+        if (!auxSlot.querySelector('.derive-row:not(.mc-row)')) {
           const d = buildDeriveRow(item.head);
           if (d) auxSlot.appendChild(d);
         }
