@@ -9,7 +9,7 @@
     'học', 'thơ', 'đường', 'sông', 'mưa', 'biển', 'nắng', 'lòng', 'bạn', 'quê',
     '𡨸', '𡗶', '𡐙', '𣈜', '𣇞', '𫡠', '𢠩', '𦓡', '𡮣', '𠓺'
   ];
-  const JUDGE_LABEL = { SV: 'SV 漢越', NSV: 'NSV 非漢越', OC: 'OC 上古借詞', '純越詞': '純越詞', '借詞': '借詞', '詞源未明': '詞源未明', '非SV': 'NSV 喃音', '未定': '未定', '衝突': '衝突' };
+  const JUDGE_LABEL = { SV: 'SV 漢越音', NSV: 'NSV 非漢越音', OC: 'OC 古漢越音', V: 'V 純越詞', '純越詞': 'V 純越詞', '借詞': '借詞', 'N/A': 'N/A 詞源不明', '詞源未明': 'N/A 詞源不明', '非SV': 'NSV 非漢越音', '未定': '未定', '衝突': '衝突' };
   let loading = null;
   let index = null;
   let pools = { etys: [], forms: [], terms: [] };
