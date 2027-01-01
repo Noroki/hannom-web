@@ -104,16 +104,25 @@
       return H.fixes || {};
     }
   }
+  let wordHeadMap = new Map();
   function prepareIndex(payload) {
     const entries = Array.isArray(payload) ? payload : (payload.entries || []);
     pools = Array.isArray(payload)
       ? { etys: [], forms: [], terms: [] }
       : { etys: payload.etys || [], forms: payload.forms || [], terms: payload.terms || [] };
-    return entries.map(row => {
+    wordHeadMap = new Map();
+    const result = entries.map(row => {
       const [type, rawHead, reading, rawMeaning, example, estimated, judge, zone, rmark, note, senseRows, etyId, formsId, termsId, etyGroups] = row;
       const head = type === '詞' && rawHead
         ? String(rawHead).replace(/\s*※?(?:𡨸|字)翻音\s*/gu, '').trim()
         : rawHead;
+      if (type === '詞' && head && reading) {
+        const k = norm(reading);
+        const cur = wordHeadMap.get(k);
+        if (!cur || (cur.est && !estimated)) {
+          wordHeadMap.set(k, { head, est: !!estimated });
+        }
+      }
       const sRows = Array.isArray(senseRows) ? senseRows : [];
       const meaning = rawMeaning || (sRows.length ? sRows.map(([, , g, z]) => z ? g + '（' + z + '）' : g).join('；') : '');
       const item = {
@@ -133,6 +142,7 @@
       item.foldedHay = fold(item.hay);
       return item;
     });
+    return result;
   }
   function dataUrl(name) {
     const base = document.documentElement.getAttribute('data-data-base') || 'data/';
@@ -450,11 +460,10 @@
       addText(row, 'span', 'meta-label', '派生詞');
       const wrap = addText(row, 'div', 'mini-chips', '');
       for (const t of terms) {
-        const wg = wgGlossOf(t);
-        const btn = addText(wrap, 'button', 'mini-chip word', wg ? t + ' · ' + wg : t);
+        const hit = wordHeadMap.get(norm(t));
+        const label = hit && hit.head ? hit.head + ' (' + t + ')' : t;
+        const btn = addText(wrap, 'button', 'mini-chip word', label);
         btn.type = 'button';
-        btn.dataset.term = t;
-        if (wg) btn.title = wg;
         btn.addEventListener('click', () => jumpSearch(t));
       }
     }
@@ -479,14 +488,6 @@
             heading.appendChild(b);
           }
         }
-        card.querySelectorAll('.mini-chip.word').forEach(btn => {
-          const t = btn.dataset.term;
-          const wg = wgGlossOf(t);
-          if (wg) {
-            btn.textContent = t + ' · ' + wg;
-            btn.title = wg;
-          }
-        });
       });
     }
 
