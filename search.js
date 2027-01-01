@@ -353,7 +353,10 @@
       sum.textContent = clean.slice(0, 100) + '… ';
       addText(sum, 'span', 'fold-link', '展開');
       fold.appendChild(sum);
-      addText(fold, 'div', cls + ' ety-fold-full', clean);
+      const full = addText(fold, 'div', cls + ' ety-fold-full', clean + ' ');
+      const collapseBtn = addText(full, 'button', 'fold-link fold-btn', '收起');
+      collapseBtn.type = 'button';
+      collapseBtn.addEventListener('click', () => { fold.open = false; });
       parent.appendChild(fold);
     };
     const renderSenseLine = (parent, [idx, pos, gloss, zh]) => {
@@ -371,13 +374,17 @@
         rows.slice(0, limit).forEach(r => renderSenseLine(box, r));
         if (rows.length > limit) {
           const rest = rows.slice(limit);
+          const openLabel = '展開其餘 ' + rest.length + ' 個義項';
           const fold = document.createElement('details');
           fold.className = 'senses-fold';
           const sum = document.createElement('summary');
           sum.className = 'fold-link senses-fold-sum';
-          sum.textContent = '展開其餘 ' + rest.length + ' 個義項';
+          sum.textContent = openLabel;
           fold.appendChild(sum);
           rest.forEach(r => renderSenseLine(fold, r));
+          fold.addEventListener('toggle', () => {
+            sum.textContent = fold.open ? '收起義項' : openLabel;
+          });
           box.appendChild(fold);
         }
       } else if (fallbackMeaning) {
