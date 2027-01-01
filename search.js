@@ -332,9 +332,11 @@
         termsId: typeof termsId === 'number' ? termsId : -1,
         etyGroups: Array.isArray(etyGroups) ? etyGroups : null
       };
+      const formsArr = item.formsId >= 0 ? (pools.forms[item.formsId] || []) : [];
+      item.formsKeys = formsArr.length ? formsArr.map(norm).filter(Boolean) : null;
       item.key = norm(type === '字' ? head : (reading || head));
       item.readingKey = norm(type === '字' ? reading : (reading ? head : ''));
-      item.hay = norm([head, reading, example, meaning].join(' '));
+      item.hay = norm([head, reading, example, meaning, formsArr.join(' ')].join(' '));
       item.foldedKey = fold(item.key);
       item.foldedReading = fold(item.readingKey);
       item.foldedHay = fold(item.hay);
@@ -393,6 +395,7 @@
     if (loading) return loading;
     if (document.documentElement.hasAttribute('data-snapshot')) {
       const useRemote = document.documentElement.hasAttribute('data-data-base');
+      ensureIds();
       loading = loadScript(
         useRemote ? dataUrl('search.js') : 'data/search.js?v=caa28b1089bc480f',
         'HANNOM_PUBLIC_DATA'
@@ -552,12 +555,76 @@
     }
     return row;
   }
+  let mergedVariants = new Map();
+  function charTargetKey(item) {
+    if (item.type !== '字') return '';
+    const r = item.readingKey;
+    if (!r) return '';
+    const g = item.etyGroups && item.etyGroups.length > 1
+      ? item.etyGroups.map(([e, , s]) => e + ':' + (Array.isArray(s) ? s.map(x => x[0] + '|' + x[1] + '|' + x[2]).join('~') : '')).join(';;')
+      : '';
+    const s = item.senseRows && item.senseRows.length
+      ? item.senseRows.map(x => x[0] + '|' + x[1] + '|' + x[2]).join('~')
+      : '';
+    if (!g && !s) return '';
+    return r + '\u0000' + (g || (item.etyId + ':' + s));
+  }
+  function canonicalRank(item) {
+    const rm = item.rmark === 'ⓗ' ? 0 : item.rmark === 'ⓥ' ? 1 : 2;
+    const zn = item.zone === '大寫' ? 0 : item.zone === '小寫' ? 1 : 2;
+    return rm * 10 + zn;
+  }
+  function dedupeVariantResults(list) {
+    const kept = [];
+    const byTarget = new Map();
+    const posByTarget = new Map();
+    mergedVariants = new Map();
+    for (const item of list) {
+      const tk = charTargetKey(item);
+      if (!tk) {
+        kept.push(item);
+        continue;
+      }
+      if (!byTarget.has(tk)) {
+        byTarget.set(tk, item);
+        posByTarget.set(tk, kept.length);
+        kept.push(item);
+        continue;
+      }
+      const cur = byTarget.get(tk);
+      let primary = cur;
+      let other = item;
+      if (canonicalRank(item) < canonicalRank(cur)) {
+        primary = item;
+        other = cur;
+        const oldExtras = mergedVariants.get(cur) || [];
+        mergedVariants.delete(cur);
+        byTarget.set(tk, primary);
+        kept[posByTarget.get(tk)] = primary;
+        const nextExtras = oldExtras.filter(h => h !== primary.head);
+        if (nextExtras.length) mergedVariants.set(primary, nextExtras);
+      }
+      if (other.head && other.head !== primary.head) {
+        let extras = mergedVariants.get(primary);
+        if (!extras) {
+          extras = [];
+          mergedVariants.set(primary, extras);
+        }
+        if (!extras.includes(other.head)) extras.push(other.head);
+      }
+    }
+    return kept;
+  }
   function buildCharCard(item) {
     const card = document.createElement('article');
     card.className = 'result detail-card';
 
     const ety = item.etyId >= 0 ? pools.etys[item.etyId] : '';
-    const forms = item.formsId >= 0 ? pools.forms[item.formsId] : null;
+    const baseForms = item.formsId >= 0 ? pools.forms[item.formsId] : null;
+    const extraForms = mergedVariants.get(item) || null;
+    const forms = extraForms && extraForms.length
+      ? Array.from(new Set([...(baseForms || []), ...extraForms]))
+      : baseForms;
     const terms = item.termsId >= 0 ? pools.terms[item.termsId] : null;
     const hasEtyGroups = item.etyGroups && item.etyGroups.length > 1;
 
@@ -584,19 +651,28 @@
 
     const renderForms = (parent, list, compact) => {
       if (!list || !list.length) return;
+      const others = list.filter(f => f !== item.head);
+      if (!others.length) return;
+      const qNorm = norm(activeQuery);
+      const matchedOther = qNorm && others.some(f => norm(f) === qNorm);
       const row = addText(parent, 'div', 'card-meta links' + (compact ? ' in-ety' : ''), '');
       addText(row, 'span', 'meta-label', tr('forms'));
-      const wrap = addText(row, 'div', 'mini-chips', '');
-      const ordered = list.includes(item.head)
-        ? [item.head, ...list.filter(f => f !== item.head)]
-        : list;
-      for (const f of ordered) {
-        const btn = addText(wrap, 'button', 'mini-chip' + (f === item.head ? ' self' : ''), f);
+      const wrap = addText(row, 'div', 'xinhua-forms', '');
+      const mainBtn = addText(wrap, 'button', 'mini-chip' + (matchedOther ? '' : ' self'), item.head);
+      mainBtn.type = 'button';
+      const mainIds = idsOf(item.head);
+      if (mainIds) mainBtn.title = tr('ids') + mainIds;
+      mainBtn.addEventListener('click', () => jumpSearch(item.head));
+      addText(wrap, 'span', 'var-paren', '（');
+      others.forEach((f, idx) => {
+        if (idx > 0) addText(wrap, 'span', 'var-sep', '、');
+        const btn = addText(wrap, 'button', 'mini-chip' + (qNorm && norm(f) === qNorm ? ' self' : ''), f);
         btn.type = 'button';
         const fIds = idsOf(f);
         if (fIds) btn.title = tr('ids') + fIds;
         btn.addEventListener('click', () => jumpSearch(f));
-      }
+      });
+      addText(wrap, 'span', 'var-paren', '）');
     };
     const renderEtyText = (parent, cls, text) => {
       const incLabel = lang === 'en' ? '(Incomplete etymology)' : lang === 'zh-Hans' ? '（词源不完整）' : '（詞源不完整）';
@@ -683,6 +759,7 @@
       const formIds = new Set(item.etyGroups.map(g => g[1]));
       const sharedForms = formIds.size === 1 && forms && forms.length;
       if (sharedForms) renderForms(card, forms, false);
+      else if (extraForms && extraForms.length) renderForms(card, extraForms, false);
       item.etyGroups.forEach(([gEtyId, gFormsId, gSenses], gi) => {
         const wrap = addText(card, 'div', 'ety-wrap', '');
         const headRow = addText(wrap, 'div', 'ety-wrap-h', '');
@@ -887,10 +964,12 @@
       const folded = fold(q);
       allResults = all.filter(item => item.hay.includes(q) || item.foldedHay.includes(folded));
       allResults.sort((a, b) => {
-        const score = item => item.key === q ? 0 : item.readingKey === q ? 1 :
-          item.key.startsWith(q) || item.readingKey.startsWith(q) ? 2 :
-          item.foldedKey === folded ? 3 : item.foldedReading === folded ? 4 :
-          item.foldedKey.startsWith(folded) || item.foldedReading.startsWith(folded) ? 5 : 6;
+        const score = item => item.key === q ? 0 :
+          (item.formsKeys && item.formsKeys.includes(q)) ? 1 :
+          item.readingKey === q ? 2 :
+          item.key.startsWith(q) || item.readingKey.startsWith(q) ? 3 :
+          item.foldedKey === folded ? 4 : item.foldedReading === folded ? 5 :
+          item.foldedKey.startsWith(folded) || item.foldedReading.startsWith(folded) ? 6 : 7;
         const hasContent = item => {
           if (item.type === '字') {
             if (item.rmark === '×') return 2;
@@ -904,6 +983,7 @@
         };
         return score(a) - score(b) || hasContent(a) - hasContent(b);
       });
+      allResults = dedupeVariantResults(allResults);
       kindFilter = allResults.some(item => item.type === '字')
         ? '字'
         : (allResults.some(item => item.type === '詞') ? '詞' : 'all');
