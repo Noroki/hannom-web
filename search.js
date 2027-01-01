@@ -601,7 +601,7 @@
     const renderEtyText = (parent, cls, text) => {
       const incLabel = lang === 'en' ? '(Incomplete etymology)' : lang === 'zh-Hans' ? '（词源不完整）' : '（詞源不完整）';
       const clean = fmtZh(
-        String(text || '').trim().replace(/Wiktionary\s*標示此詞源不完整[／/]待補。?/g, incLabel)
+        String(text || '').trim().replace(/[？?]?\s*Wiktionary\s*標示此詞源不完整[／/]待補。?/g, incLabel)
       );
       if (!clean) return;
       if (clean.length <= 120) {
