@@ -1051,9 +1051,40 @@
       applyLang();
     });
   });
+  function prefetchRareFonts() {
+    if (!document.documentElement.hasAttribute('data-snapshot')) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    const base = 'https://cdn.jsdelivr.net/gh/Noroki/hannom-web@main/fonts/';
+    const files = [
+      'mn-ext-00.woff2', 'mn-ext-01.woff2', 'mn-ext-02.woff2',
+      'mn-ext-03.woff2', 'mn-ext-04.woff2', 'mn-ext-05.woff2',
+      'jg-sip-00.woff2', 'jg-sip-01.woff2', 'jg-sip-02.woff2',
+      'jg-sip-03.woff2', 'jg-sip-04.woff2', 'jg-sip-05.woff2',
+      'jg-sip-06.woff2', 'jg-tip-00.woff2'
+    ];
+    let i = 0;
+    const nextBatch = () => {
+      const batch = files.slice(i, i + 3);
+      if (!batch.length) return;
+      i += batch.length;
+      Promise.all(batch.map(f =>
+        fetch(base + f, { cache: 'force-cache', mode: 'cors', credentials: 'omit' }).catch(() => {})
+      )).then(() => {
+        const ric = window.requestIdleCallback || (fn => setTimeout(fn, 250));
+        ric(nextBatch, { timeout: 2000 });
+      });
+    };
+    const start = () => {
+      const ric = window.requestIdleCallback || (fn => setTimeout(fn, 1500));
+      ric(nextBatch, { timeout: 3000 });
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  }
   syncThemeButton();
   applyLang();
   renderSuggestions();
+  prefetchRareFonts();
   const params = new URLSearchParams(location.search);
   const initialTab = params.get('tab');
   const initial = params.get('q');
