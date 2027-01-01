@@ -316,9 +316,6 @@
       const idsBadge = addText(heading, 'span', 'ids-badge', '結構 ' + ids);
       idsBadge.title = '表意文字描述序列 (IDS)：' + ids;
     }
-    const copyBtn = addText(heading, 'button', 'copy-head', '複製');
-    copyBtn.type = 'button';
-    copyBtn.addEventListener('click', () => copyText(item.head, copyBtn));
 
     const auxSlot = addText(card, 'div', 'aux-slot', '');
     const posRow = buildPosRow(item.reading);
@@ -331,7 +328,10 @@
       const row = addText(parent, 'div', 'card-meta links' + (compact ? ' in-ety' : ''), '');
       addText(row, 'span', 'meta-label', '異體');
       const wrap = addText(row, 'div', 'mini-chips', '');
-      for (const f of list) {
+      const ordered = list.includes(item.head)
+        ? [item.head, ...list.filter(f => f !== item.head)]
+        : list;
+      for (const f of ordered) {
         const btn = addText(wrap, 'button', 'mini-chip' + (f === item.head ? ' self' : ''), f);
         btn.type = 'button';
         const fIds = idsOf(f);
@@ -395,9 +395,17 @@
     };
 
     if (item.rmark || item.zone) {
-      const dlTop = addText(card, 'dl', 'kv', '');
-      addKv(dlTop, 'R 標記', item.rmark);
-      addKv(dlTop, '準表', item.zone);
+      const metaRow = addText(card, 'div', 'kv-inline', '');
+      if (item.rmark) {
+        const s = addText(metaRow, 'span', 'kv-inline-item', '');
+        addText(s, 'span', 'meta-label', 'R 標記');
+        addText(s, 'span', 'kv-inline-val', item.rmark);
+      }
+      if (item.zone) {
+        const s = addText(metaRow, 'span', 'kv-inline-item', '');
+        addText(s, 'span', 'meta-label', '準表');
+        addText(s, 'span', 'kv-inline-val', item.zone);
+      }
     }
 
     if (hasEtyGroups) {
@@ -463,7 +471,7 @@
             b.className = 'ids-badge';
             b.textContent = '結構 ' + newIds;
             b.title = '表意文字描述序列 (IDS)：' + newIds;
-            heading.insertBefore(b, copyBtn);
+            heading.appendChild(b);
           }
         }
         card.querySelectorAll('.mini-chip.word').forEach(btn => {
@@ -486,10 +494,27 @@
     addText(heading, 'h2', '', item.head);
     if (item.reading) addText(heading, 'span', 'reading', item.reading);
     addText(heading, 'span', 'kind word', '詞');
-    const copyBtn = addText(heading, 'button', 'copy-head', '複製');
-    copyBtn.type = 'button';
-    copyBtn.addEventListener('click', () => copyText(item.head, copyBtn));
-    addText(card, 'p', item.meaning ? 'meaning' : 'note', item.meaning || '暫無釋義');
+    const meaningBox = addText(card, 'div', 'word-meaning', '');
+    const key = String(item.reading || item.head || '').toLowerCase().trim();
+    const renderWordGloss = () => {
+      meaningBox.replaceChildren();
+      const W = window.HANNOM_WG;
+      const wg = (W && key && W[key]) || null;
+      const zh = item.meaning || (wg && wg[0]) || '';
+      const orig = (wg && wg[1]) || '';
+      if (zh && orig && orig !== zh) {
+        addText(meaningBox, 'p', 'meaning', zh);
+        addText(meaningBox, 'p', 'meaning-en', orig);
+      } else if (zh || orig) {
+        addText(meaningBox, 'p', 'meaning', zh || orig);
+      } else {
+        addText(meaningBox, 'p', 'note', '暫無釋義');
+      }
+    };
+    renderWordGloss();
+    if (!auxLoaded && key) {
+      ensureAuxData().then(renderWordGloss);
+    }
     if (item.estimated) addText(card, 'p', 'note', '寫法為推算，僅供參考');
     return card;
   }

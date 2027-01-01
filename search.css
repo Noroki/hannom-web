@@ -241,6 +241,7 @@ a{color:inherit;text-decoration:none}
 }
 .copy-head:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .meaning{margin:10px 0 0;font-size:15px;line-height:1.65}
+.meaning-en{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
 .example,.note{margin:8px 0 0;color:var(--muted);font-size:13px}
 .more{display:block;margin:22px auto 0;padding:11px 28px}
 
@@ -310,6 +311,14 @@ a{color:inherit;text-decoration:none}
 }
 .kv dt{color:var(--muted);font-weight:600;white-space:nowrap}
 .kv dd{margin:0;color:var(--fg);overflow-wrap:anywhere}
+.kv-inline{
+  display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;
+  margin:10px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);
+  font-size:13px;line-height:1.5;
+}
+.kv-inline-item{display:inline-flex;align-items:baseline;gap:6px}
+.kv-inline-item .meta-label{min-width:0}
+.kv-inline-val{color:var(--fg)}
 .cur-box{
   margin-top:12px;padding:12px 14px;
   border-radius:10px;
