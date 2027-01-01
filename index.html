@@ -25,6 +25,11 @@
       <button id="tabSearch" class="tab on" type="button" role="tab" aria-selected="true" aria-controls="viewSearch">查詢</button>
       <button id="tabTrans" class="tab" type="button" role="tab" aria-selected="false" aria-controls="viewTrans">轉寫</button>
     </nav>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button class="lang-btn on" type="button" data-lang="zh-Hant">繁</button>
+      <button class="lang-btn" type="button" data-lang="zh-Hans">简</button>
+      <button class="lang-btn" type="button" data-lang="en">Eng</button>
+    </div>
     <button id="btnTheme" class="theme-btn" type="button" title="切換深／淺色" aria-label="切換深／淺色">☾</button>
   </div>
 </header>
@@ -50,9 +55,9 @@
         <p id="status" class="status" role="status" aria-live="polite"></p>
       </div>
       <div class="kind-tabs" role="group" aria-label="篩選結果類型">
-        <button class="kind-tab on" type="button" data-kind="all">全部</button>
-        <button class="kind-tab" type="button" data-kind="字">字</button>
+        <button class="kind-tab on" type="button" data-kind="字">字</button>
         <button class="kind-tab" type="button" data-kind="詞">詞</button>
+        <button class="kind-tab" type="button" data-kind="all">全部</button>
       </div>
     </div>
     <p id="idleStatus" class="status idle" role="status" aria-live="polite" hidden></p>

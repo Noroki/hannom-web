@@ -9,13 +9,211 @@
     'học', 'thơ', 'đường', 'sông', 'mưa', 'biển', 'nắng', 'lòng', 'bạn', 'quê',
     '𡨸', '𡗶', '𡐙', '𣈜', '𣇞', '𫡠', '𢠩', '𦓡', '𡮣', '𠓺'
   ];
-  const JUDGE_LABEL = { SV: 'SV 漢越音', NSV: 'NSV 非漢越音', OC: 'OC 古漢越音', V: 'V 純越詞', '純越詞': 'V 純越詞', '借詞': '借詞', 'N/A': 'N/A 詞源不明', '詞源未明': 'N/A 詞源不明', '非SV': 'NSV 非漢越音', '未定': '未定', '衝突': '衝突' };
+  const LANG_KEY = 'hannom_lang';
+  let lang = (() => {
+    try {
+      const v = localStorage.getItem(LANG_KEY);
+      if (v === 'zh-Hant' || v === 'zh-Hans' || v === 'en') return v;
+    } catch {}
+    return 'zh-Hant';
+  })();
+  const I18N = {
+    'zh-Hant': {
+      brand: '漢喃大典', tabSearch: '查詢', tabTrans: '轉寫',
+      heroTitle: '漢喃查詢',
+      heroSub: '輸入漢喃字、越南語國語字（有無聲調皆可）或詞語，一次查詢。',
+      placeholder: '例如：字、chữ、chữ Nôm、𡗶…',
+      searchBtn: '搜尋', tryLabel: '試吓查', shuffle: '↻ 換一批',
+      back: '← 返回', more: '顯示更多',
+      kChar: '字', kWord: '詞', kAll: '全部',
+      mc: '中古', derive: '推導', forms: '異體', example: '詞群', terms: '派生詞',
+      rmark: 'R 標記', zone: '準表', note: '備註',
+      ety: '詞源', sense: '義項', sensesN: n => '義項（' + n + ' 個）',
+      expand: '展開', collapse: '收起', collapseSenses: '收起義項 ▲', expandMore: n => '展開其餘 ' + n + ' 個義項',
+      regN: '北', regC: '中', regS: '南',
+      zoneVals: { '大寫': '大寫', '小寫': '小寫', '無收': '無收' },
+      noGloss: '暫無釋義', estNote: '寫法為推算，僅供參考',
+      ids: '結構 ', notFound: '找不到結果。試吓點上面嘅推介詞或去聲調搜尋。',
+      countAll: n => '共 ' + n + ' 個結果。',
+      countPart: (k, n, tot) => k + ' ' + n + ' 個結果（全部 ' + tot + '）。',
+      themeTip: '切換深／淺色',
+      trHeroSub: '自動判斷輸入方向：貼國語字轉喃字，貼喃字反查讀音，亦支援混排。',
+      trPlaceholder: '貼越南語國語字（一句或一段），或貼喃字查讀音…',
+      trRun: '轉寫／查詢', trCopyNom: '複製喃字', trCopyVi: '複製國語字', trClear: '清空',
+      trOptGoogle: '翻譯：Google', trOptMyMemory: '翻譯：MyMemory', trOptOff: '關閉翻譯',
+      trHint: '輸入文字後按「轉寫／查詢」（或 Ctrl + Enter）。',
+      judge: { SV: 'SV 漢越音', NSV: 'NSV 非漢越音', OC: 'OC 古漢越音', V: 'V 純越詞', '純越詞': 'V 純越詞', '借詞': '借詞', 'N/A': 'N/A 詞源不明', '詞源未明': 'N/A 詞源不明', '非SV': 'NSV 非漢越音', '未定': '未定', '衝突': '衝突' },
+    },
+    'zh-Hans': {
+      brand: '汉喃大典', tabSearch: '查询', tabTrans: '转写',
+      heroTitle: '汉喃查询',
+      heroSub: '输入汉喃字、越南语国语字（有无声调皆可）或词语，一次查询。',
+      placeholder: '例如：字、chữ、chữ Nôm、𡗶…',
+      searchBtn: '搜索', tryLabel: '试试查', shuffle: '↻ 换一批',
+      back: '← 返回', more: '显示更多',
+      kChar: '字', kWord: '词', kAll: '全部',
+      mc: '中古', derive: '推导', forms: '异体', example: '词群', terms: '派生词',
+      rmark: 'R 标记', zone: '准表', note: '备注',
+      ety: '词源', sense: '义项', sensesN: n => '义项（' + n + ' 个）',
+      expand: '展开', collapse: '收起', collapseSenses: '收起义项 ▲', expandMore: n => '展开其余 ' + n + ' 个义项',
+      regN: '北', regC: '中', regS: '南',
+      zoneVals: { '大寫': '大写', '小寫': '小写', '無收': '无收' },
+      noGloss: '暂无释义', estNote: '写法为推算，仅供参考',
+      ids: '结构 ', notFound: '找不到结果。试试点击上面的推荐词或去声调搜索。',
+      countAll: n => '共 ' + n + ' 个结果。',
+      countPart: (k, n, tot) => k + ' ' + n + ' 个结果（全部 ' + tot + '）。',
+      themeTip: '切换深／浅色',
+      trHeroSub: '自动判断输入方向：粘贴国语字转喃字，粘贴喃字反查读音，也支持混排。',
+      trPlaceholder: '粘贴越南语国语字（一句或一段），或粘贴喃字查读音…',
+      trRun: '转写／查询', trCopyNom: '复制喃字', trCopyVi: '复制国语字', trClear: '清空',
+      trOptGoogle: '翻译：Google', trOptMyMemory: '翻译：MyMemory', trOptOff: '关闭翻译',
+      trHint: '输入文字后按“转写／查询”（或 Ctrl + Enter）。',
+      judge: { SV: 'SV 汉越音', NSV: 'NSV 非汉越音', OC: 'OC 古汉越音', V: 'V 纯越词', '純越詞': 'V 纯越词', '借詞': '借词', 'N/A': 'N/A 词源不明', '詞源未明': 'N/A 词源不明', '非SV': 'NSV 非汉越音', '未定': '未定', '衝突': '冲突' },
+    },
+    en: {
+      brand: 'Hán-Nôm Dictionary', tabSearch: 'Search', tabTrans: 'Transliterate',
+      heroTitle: 'Hán-Nôm Search',
+      heroSub: 'Search by Hán-Nôm character, Quốc ngữ (with or without tones), or word.',
+      placeholder: 'e.g. 字, chữ, chữ Nôm, 𡗶…',
+      searchBtn: 'Search', tryLabel: 'Try', shuffle: '↻ Shuffle',
+      back: '← Back', more: 'Show more',
+      kChar: 'Char', kWord: 'Word', kAll: 'All',
+      mc: 'MC', derive: 'Derived', forms: 'Variants', example: 'Examples', terms: 'Compounds',
+      rmark: 'R mark', zone: 'Table', note: 'Note',
+      ety: 'Etymology', sense: 'Sense', sensesN: n => 'Senses (' + n + ')',
+      expand: 'Expand', collapse: 'Collapse', collapseSenses: 'Collapse ▲', expandMore: n => 'Show ' + n + ' more senses',
+      regN: 'N', regC: 'C', regS: 'S',
+      zoneVals: { '大寫': 'UPPER', '小寫': 'lower', '無收': 'none' },
+      noGloss: 'No gloss yet', estNote: 'Estimated writing — reference only',
+      ids: 'IDS ', notFound: 'No results found. Try a suggestion above or search without tones.',
+      countAll: n => n + ' results.',
+      countPart: (k, n, tot) => k + ': ' + n + ' results (' + tot + ' total).',
+      themeTip: 'Toggle light/dark theme',
+      trHeroSub: 'Auto-detects direction: paste Quốc ngữ for Hán-Nôm, paste Hán-Nôm for readings (mixed text supported).',
+      trPlaceholder: 'Paste Vietnamese Quốc ngữ (sentence or paragraph), or Hán-Nôm to look up readings…',
+      trRun: 'Convert / Lookup', trCopyNom: 'Copy Hán-Nôm', trCopyVi: 'Copy Quốc ngữ', trClear: 'Clear',
+      trOptGoogle: 'Translate: Google', trOptMyMemory: 'Translate: MyMemory', trOptOff: 'Translation off',
+      trHint: 'Enter text and click "Convert / Lookup" (or Ctrl + Enter).',
+      judge: { SV: 'SV Sino-Vietnamese', NSV: 'NSV Non-SV', OC: 'OC Old Chinese', V: 'V Native', '純越詞': 'V Native', '借詞': 'Loanword', 'N/A': 'N/A Unknown', '詞源未明': 'N/A Unknown', '非SV': 'NSV Non-SV', '未定': 'Undetermined', '衝突': 'Conflict' },
+    },
+  };
+  const tr = k => (I18N[lang] && I18N[lang][k]) || I18N['zh-Hant'][k];
+  const judgeLabel = v => (I18N[lang].judge && I18N[lang].judge[v]) || v;
+  const T2S_FROM = '漢喃國語無聲調詞與查詢轉寫輸入例或試換顯結構異體推導標記準表備註義項詞源展開餘個暫釋僅供參還原數點機譯說為經讀寫來對應間後層長連雙簡繁淺深動處會這進麼裡誰樣說當過學實見門開關問題時發動電書長車馬鳥魚龍風雲雨雪點線面';
+  const T2S_TO   = '汉喃国语无声调词与查询转写输入例或试换显结构异体推导标记准表备注义项词源展开余个暂释仅供参还原数点机译说为经读写来对应间后层长连双简繁浅深动处会这进么里谁样说当过学实见门开关问题时发动电书长车马鸟鱼龙风云雨雪点线面';
+  const T2S_MAP = new Map();
+  for (let i = 0; i < T2S_FROM.length; i++) T2S_MAP.set(T2S_FROM[i], T2S_TO[i]);
+  const fmtZh = s => {
+    if (!s || lang !== 'zh-Hans') return s || '';
+    let out = '';
+    for (const c of String(s)) out += T2S_MAP.get(c) || c;
+    return out;
+  };
+  function renderHeadingWithRuby(heading, head, reading, headCls) {
+    const h2 = addText(heading, 'h2', headCls || '', '');
+    if (reading && head && head !== reading) {
+      const ruby = document.createElement('ruby');
+      ruby.className = 'head-ruby';
+      ruby.appendChild(document.createTextNode(head));
+      const rt = document.createElement('rt');
+      rt.textContent = reading;
+      ruby.appendChild(rt);
+      h2.appendChild(ruby);
+    } else {
+      h2.textContent = head || reading || '';
+    }
+  }
+  function setHanNomRubyTitle(el, text, cls) {
+    if (!el) return;
+    el.replaceChildren();
+    const m = String(text || '').match(/^([漢汉][喃])(.*)$/);
+    if (!m || lang === 'en') {
+      el.textContent = text;
+      return;
+    }
+    const r1 = document.createElement('ruby');
+    r1.className = cls;
+    r1.appendChild(document.createTextNode(m[1][0]));
+    const rt1 = document.createElement('rt');
+    rt1.textContent = 'Hán';
+    r1.appendChild(rt1);
+    const r2 = document.createElement('ruby');
+    r2.className = cls;
+    r2.appendChild(document.createTextNode(m[1][1]));
+    const rt2 = document.createElement('rt');
+    rt2.textContent = 'Nôm';
+    r2.appendChild(rt2);
+    el.appendChild(r1);
+    el.appendChild(r2);
+    if (m[2]) el.appendChild(document.createTextNode(m[2]));
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    const brand = $('.brand-text');
+    if (brand) brand.textContent = tr('brand');
+    document.title = tr('brand');
+    const tabS = $('#tabSearch');
+    if (tabS) tabS.textContent = tr('tabSearch');
+    const tabT = $('#tabTrans');
+    if (tabT) tabT.textContent = tr('tabTrans');
+    const h1 = $('#viewSearch .hero h1');
+    setHanNomRubyTitle(h1, tr('heroTitle'), 'hero-ruby');
+    const h1t = $('#viewTrans .hero h1');
+    setHanNomRubyTitle(h1t, lang === 'zh-Hans' ? '汉喃转写' : (lang === 'en' ? 'Hán-Nôm Transliterate' : '漢喃轉寫'), 'hero-ruby');
+    const hpt = $('#viewTrans .hero p');
+    if (hpt) hpt.textContent = tr('trHeroSub');
+    const tri = $('#trIn');
+    if (tri) tri.placeholder = tr('trPlaceholder');
+    const btr = $('#btnTr');
+    if (btr) btr.textContent = tr('trRun');
+    const bcp = $('#btnCopy');
+    if (bcp) bcp.textContent = tr('trCopyNom');
+    const bcpv = $('#btnCopyVi');
+    if (bcpv) bcpv.textContent = tr('trCopyVi');
+    const bcl = $('#btnTrClear');
+    if (bcl) bcl.textContent = tr('trClear');
+    const sel = $('#selTrEngine');
+    if (sel) {
+      const og = sel.querySelector('option[value="google"]');
+      const om = sel.querySelector('option[value="mymemory"]');
+      const oo = sel.querySelector('option[value="off"]');
+      if (og) og.textContent = tr('trOptGoogle');
+      if (om) om.textContent = tr('trOptMyMemory');
+      if (oo) oo.textContent = tr('trOptOff');
+    }
+    const trs = $('#trStatus');
+    if (trs && !($('#trOut') && $('#trOut').children.length)) trs.textContent = tr('trHint');
+    const hp = $('.hero p');
+    if (hp) hp.textContent = tr('heroSub');
+    const qi = $('#query');
+    if (qi) qi.placeholder = tr('placeholder');
+    const sb = $('#searchForm button[type="submit"]');
+    if (sb) sb.textContent = tr('searchBtn');
+    const sl = $('.suggest-label');
+    if (sl) sl.textContent = tr('tryLabel');
+    const sh = $('#btnShuffle');
+    if (sh) sh.textContent = tr('shuffle');
+    const bk = $('#btnBack');
+    if (bk) bk.textContent = tr('back');
+    const mr = $('#more');
+    if (mr) mr.textContent = tr('more');
+    const th = $('#btnTheme');
+    if (th) { th.title = tr('themeTip'); th.setAttribute('aria-label', tr('themeTip')); }
+    document.querySelectorAll('.kind-tab').forEach(btn => {
+      const k = btn.dataset.kind;
+      btn.textContent = k === '字' ? tr('kChar') : k === '詞' ? tr('kWord') : tr('kAll');
+    });
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.lang === lang);
+    });
+    if (allResults.length) applyKindFilter();
+  }
   let loading = null;
   let index = null;
   let pools = { etys: [], forms: [], terms: [] };
   let allResults = [];
   let filteredResults = [];
-  let kindFilter = 'all';
+  let kindFilter = '字';
   let shown = 0;
   let generation = 0;
   const queryHistory = [];
@@ -312,9 +510,9 @@
       if (pos) addText(item, 'span', 'pos-code', pos);
       addText(item, 'span', 'pos-ipa', ipa);
     };
-    addBadge('北', v[0], v[1]);
-    addBadge('中', v[2], v[3]);
-    addBadge('南', v[4], v[5]);
+    addBadge(tr('regN'), v[0], v[1]);
+    addBadge(tr('regC'), v[2], v[3]);
+    addBadge(tr('regS'), v[4], v[5]);
     return row.children.length ? row : null;
   }
   function buildMcRow(head) {
@@ -324,11 +522,17 @@
     if (!Array.isArray(positions) || !positions.length) return null;
     const row = document.createElement('div');
     row.className = 'derive-row mc-row';
-    addText(row, 'span', 'meta-label', '中古');
+    addText(row, 'span', 'meta-label', tr('mc'));
     const wrap = addText(row, 'div', 'derive-chips', '');
     for (const pos of positions) {
       const chip = addText(wrap, 'span', 'derive-item', '');
-      addText(chip, 'span', 'derive-rd', pos);
+      const m = String(pos).match(/^(\S+)\s+(.+)$/);
+      if (m) {
+        addText(chip, 'span', 'derive-rd', m[1] + ' ');
+        addText(chip, 'span', 'pos-ipa', m[2]);
+      } else {
+        addText(chip, 'span', 'derive-rd', pos);
+      }
     }
     return row;
   }
@@ -339,7 +543,7 @@
     if (!Array.isArray(groups) || !groups.length) return null;
     const row = document.createElement('div');
     row.className = 'derive-row';
-    addText(row, 'span', 'meta-label', '推導');
+    addText(row, 'span', 'meta-label', tr('derive'));
     const wrap = addText(row, 'div', 'derive-chips', '');
     for (const [layer, readings] of groups) {
       const chip = addText(wrap, 'span', 'derive-item', '');
@@ -362,12 +566,12 @@
     if (item.reading) addText(heading, 'span', 'reading', item.reading);
     if (item.judge) {
       const cls = item.judge === 'SV' ? 'tag sv' : (item.judge === '非SV' || item.judge === 'NSV') ? 'tag nsv' : 'tag warn';
-      addText(heading, 'span', cls, JUDGE_LABEL[item.judge] || item.judge);
+      addText(heading, 'span', cls, judgeLabel(item.judge));
     }
     const ids = idsOf(item.head);
     if (ids) {
-      const idsBadge = addText(heading, 'span', 'ids-badge', '結構 ' + ids);
-      idsBadge.title = '表意文字描述序列 (IDS)：' + ids;
+      const idsBadge = addText(heading, 'span', 'ids-badge', tr('ids') + ids);
+      idsBadge.title = 'IDS: ' + ids;
     }
 
     const auxSlot = addText(card, 'div', 'aux-slot', '');
@@ -381,7 +585,7 @@
     const renderForms = (parent, list, compact) => {
       if (!list || !list.length) return;
       const row = addText(parent, 'div', 'card-meta links' + (compact ? ' in-ety' : ''), '');
-      addText(row, 'span', 'meta-label', '異體');
+      addText(row, 'span', 'meta-label', tr('forms'));
       const wrap = addText(row, 'div', 'mini-chips', '');
       const ordered = list.includes(item.head)
         ? [item.head, ...list.filter(f => f !== item.head)]
@@ -390,12 +594,15 @@
         const btn = addText(wrap, 'button', 'mini-chip' + (f === item.head ? ' self' : ''), f);
         btn.type = 'button';
         const fIds = idsOf(f);
-        if (fIds) btn.title = '結構 ' + fIds;
+        if (fIds) btn.title = tr('ids') + fIds;
         btn.addEventListener('click', () => jumpSearch(f));
       }
     };
     const renderEtyText = (parent, cls, text) => {
-      const clean = String(text || '').trim();
+      const incLabel = lang === 'en' ? '(Incomplete etymology)' : lang === 'zh-Hans' ? '（词源不完整）' : '（詞源不完整）';
+      const clean = fmtZh(
+        String(text || '').trim().replace(/Wiktionary\s*標示此詞源不完整[／/]待補。?/g, incLabel)
+      );
       if (!clean) return;
       if (clean.length <= 120) {
         addText(parent, 'span', cls, clean);
@@ -406,10 +613,10 @@
       const sum = document.createElement('summary');
       sum.className = cls + ' ety-fold-sum';
       sum.textContent = clean.slice(0, 100) + '… ';
-      addText(sum, 'span', 'fold-link', '展開');
+      addText(sum, 'span', 'fold-link', tr('expand'));
       fold.appendChild(sum);
       const full = addText(fold, 'div', cls + ' ety-fold-full', clean + ' ');
-      const collapseBtn = addText(full, 'button', 'fold-link fold-btn', '收起');
+      const collapseBtn = addText(full, 'button', 'fold-link fold-btn', tr('collapse'));
       collapseBtn.type = 'button';
       collapseBtn.addEventListener('click', () => { fold.open = false; });
       parent.appendChild(fold);
@@ -418,12 +625,21 @@
       const line = addText(parent, 'div', 'u-gl', '');
       if (idx) addText(line, 'b', 'u-idx', '#' + idx);
       if (pos) addText(line, 'span', 'u-pos', pos);
-      const txt = addText(line, 'span', 'u-txt', gloss);
-      if (zh) addText(txt, 'span', 'u-zh', '（' + zh + '）');
+      const z = zh ? fmtZh(zh) : '';
+      const txt = addText(line, 'span', 'u-txt', '');
+      if (lang === 'en') {
+        addText(txt, 'span', 'u-en', gloss);
+        if (z) addText(txt, 'span', 'u-zh', '（' + z + '）');
+      } else if (z) {
+        addText(txt, 'span', 'u-zh-main', z);
+        if (gloss && gloss !== zh) addText(txt, 'span', 'u-en-inline', '（' + gloss + '）');
+      } else {
+        addText(txt, 'span', 'u-en', gloss);
+      }
     };
     const renderSensesBox = (parent, rows, fallbackMeaning) => {
       const box = addText(parent, 'div', 'cur-box', '');
-      addText(box, 'h3', '', rows.length > 1 ? '義項（' + rows.length + ' 個）' : '義項');
+      addText(box, 'h3', '', rows.length > 1 ? tr('sensesN')(rows.length) : tr('sense'));
       if (rows.length) {
         const limit = 3;
         rows.slice(0, limit).forEach(r => renderSenseLine(box, r));
@@ -433,11 +649,11 @@
           fold.className = 'senses-fold';
           const sum = document.createElement('summary');
           sum.className = 'fold-link senses-fold-sum';
-          sum.textContent = '展開其餘 ' + rest.length + ' 個義項';
+          sum.textContent = tr('expandMore')(rest.length);
           fold.appendChild(sum);
           rest.forEach(r => renderSenseLine(fold, r));
           const foot = addText(fold, 'div', 'senses-fold-foot', '');
-          const collapseSensesBtn = addText(foot, 'button', 'fold-link fold-btn', '收起義項 ▲');
+          const collapseSensesBtn = addText(foot, 'button', 'fold-link fold-btn', tr('collapseSenses'));
           collapseSensesBtn.type = 'button';
           collapseSensesBtn.addEventListener('click', () => { fold.open = false; });
           box.appendChild(fold);
@@ -453,13 +669,13 @@
       const metaRow = addText(card, 'div', 'kv-inline', '');
       if (item.rmark) {
         const s = addText(metaRow, 'span', 'kv-inline-item', '');
-        addText(s, 'span', 'meta-label', 'R 標記');
+        addText(s, 'span', 'meta-label', tr('rmark'));
         addText(s, 'span', 'kv-inline-val', item.rmark);
       }
       if (item.zone) {
         const s = addText(metaRow, 'span', 'kv-inline-item', '');
-        addText(s, 'span', 'meta-label', '準表');
-        addText(s, 'span', 'kv-inline-val', item.zone);
+        addText(s, 'span', 'meta-label', tr('zone'));
+        addText(s, 'span', 'kv-inline-val', (tr('zoneVals') && tr('zoneVals')[item.zone]) || item.zone);
       }
     }
 
@@ -470,7 +686,7 @@
       item.etyGroups.forEach(([gEtyId, gFormsId, gSenses], gi) => {
         const wrap = addText(card, 'div', 'ety-wrap', '');
         const headRow = addText(wrap, 'div', 'ety-wrap-h', '');
-        addText(headRow, 'span', 'ety-n', '詞源 ' + (gi + 1));
+        addText(headRow, 'span', 'ety-n', tr('ety') + ' ' + (gi + 1));
         const gEty = gEtyId >= 0 ? pools.etys[gEtyId] : '';
         if (gEty) renderEtyText(headRow, 'ety-wrap-t', gEty);
         if (!sharedForms && gFormsId >= 0) renderForms(wrap, pools.forms[gFormsId], true);
@@ -492,7 +708,7 @@
     if (cleanExample) {
       const exParts = cleanExample.split(/[,;；]/).map(s => s.trim()).filter(Boolean);
       const row = addText(card, 'div', 'card-meta links', '');
-      addText(row, 'span', 'meta-label', '詞群');
+      addText(row, 'span', 'meta-label', tr('example'));
       const wrap = addText(row, 'div', 'mini-chips', '');
       for (const p of exParts) {
         const m = p.match(/^([\u2E80-\u2FFF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{3347F}]+)\s+(.+)$/u);
@@ -505,17 +721,23 @@
     }
     if (item.note) {
       const dlBot = addText(card, 'dl', 'kv', '');
-      addKv(dlBot, '備註', item.note);
+      addKv(dlBot, tr('note'), fmtZh(item.note));
     }
 
     if (terms && terms.length) {
       const row = addText(card, 'div', 'card-meta links', '');
-      addText(row, 'span', 'meta-label', '派生詞');
+      addText(row, 'span', 'meta-label', tr('terms'));
       const wrap = addText(row, 'div', 'mini-chips', '');
       for (const t of terms) {
         const hit = wordHeadMap.get(norm(t));
-        const label = hit && hit.head ? hit.head + ' (' + t + ')' : t;
-        const btn = addText(wrap, 'button', 'mini-chip word', label);
+        const btn = addText(wrap, 'button', 'mini-chip word', '');
+        if (hit && hit.head) {
+          const nom = addText(btn, 'span', hit.est ? 'est-nom' : '', hit.head);
+          if (hit.est) btn.title = '寫法為推算，僅供參考';
+          btn.appendChild(document.createTextNode(' (' + t + ')'));
+        } else {
+          btn.textContent = t;
+        }
         btn.type = 'button';
         btn.addEventListener('click', () => jumpSearch(t));
       }
@@ -562,9 +784,9 @@
     const card = document.createElement('article');
     card.className = 'result word-card';
     const heading = addText(card, 'div', 'heading', '');
-    addText(heading, 'h2', '', item.head);
+    addText(heading, 'h2', item.estimated ? 'est-nom' : '', item.head);
     if (item.reading) addText(heading, 'span', 'reading', item.reading);
-    addText(heading, 'span', 'kind word', '詞');
+    addText(heading, 'span', 'kind word', tr('kWord'));
     const meaningBox = addText(card, 'div', 'word-meaning', '');
     const key = String(item.reading || item.head || '').toLowerCase().trim();
     const renderWordGloss = () => {
@@ -573,15 +795,24 @@
       const W = window.HANNOM_WG;
       const ex = (EX && key && EX[key]) || null;
       const wg = (W && key && W[key]) || null;
-      const zh = (ex && ex[0]) || item.meaning || (wg && wg[0]) || '';
+      const zh = fmtZh((ex && ex[0]) || item.meaning || (wg && wg[0]) || '');
       const orig = (ex && ex[1]) || (wg && wg[1]) || '';
-      if (zh && orig && orig !== zh) {
+      if (lang === 'en') {
+        if (orig && zh && orig !== zh) {
+          addText(meaningBox, 'p', 'meaning u-en', orig);
+          addText(meaningBox, 'p', 'meaning-en', zh);
+        } else if (orig || zh) {
+          addText(meaningBox, 'p', 'meaning u-en', orig || zh);
+        } else {
+          addText(meaningBox, 'p', 'note', tr('noGloss'));
+        }
+      } else if (zh && orig && orig !== zh) {
         addText(meaningBox, 'p', 'meaning', zh);
         addText(meaningBox, 'p', 'meaning-en', orig);
       } else if (zh || orig) {
         addText(meaningBox, 'p', 'meaning', zh || orig);
       } else {
-        addText(meaningBox, 'p', 'note', '暫無釋義');
+        addText(meaningBox, 'p', 'note', tr('noGloss'));
       }
     };
     renderWordGloss();
@@ -591,7 +822,7 @@
         ensureWgExtraFor(key).then(renderWordGloss);
       }
     }
-    if (item.estimated) addText(card, 'p', 'note', '寫法為推算，僅供參考');
+    if (item.estimated) addText(card, 'p', 'note', tr('estNote'));
     return card;
   }
   function applyKindFilter() {
@@ -605,13 +836,14 @@
     });
     const total = allResults.length;
     if (!total) {
-      $('#status').textContent = '找不到結果。試吓點上面嘅推介詞或去聲調搜尋。';
+      $('#status').textContent = tr('notFound');
       $('#more').hidden = true;
       return;
     }
-    const label = kindFilter === 'all' ? '共 ' : kindFilter + ' ';
-    $('#status').textContent = label + filteredResults.length.toLocaleString() + ' 個結果' +
-      (kindFilter !== 'all' ? '（全部 ' + total.toLocaleString() + '）' : '') + '。';
+    const kindLabel = kindFilter === '字' ? tr('kChar') : kindFilter === '詞' ? tr('kWord') : tr('kAll');
+    $('#status').textContent = kindFilter === 'all'
+      ? tr('countAll')(filteredResults.length.toLocaleString())
+      : tr('countPart')(kindLabel, filteredResults.length.toLocaleString(), total.toLocaleString());
     renderMore();
   }
   function renderMore() {
@@ -672,7 +904,9 @@
         };
         return score(a) - score(b) || hasContent(a) - hasContent(b);
       });
-      kindFilter = 'all';
+      kindFilter = allResults.some(item => item.type === '字')
+        ? '字'
+        : (allResults.some(item => item.type === '詞') ? '詞' : 'all');
       $('#idleStatus').hidden = true;
       $('#resultBar').hidden = false;
       applyKindFilter();
@@ -730,7 +964,15 @@
       applyKindFilter();
     });
   });
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lang = btn.dataset.lang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch {}
+      applyLang();
+    });
+  });
   syncThemeButton();
+  applyLang();
   renderSuggestions();
   const params = new URLSearchParams(location.search);
   const initialTab = params.get('tab');

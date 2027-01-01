@@ -117,6 +117,23 @@ a{color:inherit;text-decoration:none}
   transition:border-color .15s,color .15s;
 }
 .theme-btn:hover{border-color:var(--line-strong);color:var(--fg)}
+.lang-switch{
+  display:inline-flex;align-items:center;
+  border:1px solid var(--line);border-radius:9px;
+  background:var(--card);padding:2px;gap:1px;
+}
+.lang-btn{
+  appearance:none;border:0;background:transparent;
+  color:var(--muted);font-size:12px;font-weight:600;
+  padding:4px 7px;border-radius:7px;cursor:pointer;line-height:1.2;
+}
+.lang-btn:hover{color:var(--fg)}
+.lang-btn.on{background:var(--accent-soft);color:var(--accent)}
+.u-en,.u-en-inline,.meaning-en{font-family:"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+.u-en-inline{color:var(--muted)}
+.u-zh-main{color:var(--fg)}
+.hero-ruby{ruby-position:over;ruby-align:center}
+.hero-ruby rt{font-family:var(--ui);font-size:.34em;font-weight:600;color:var(--accent);letter-spacing:.2px;line-height:1.1}
 
 /* Page & Hero */
 .page{width:min(860px,100%);margin:auto;padding:42px 20px 64px}
@@ -296,7 +313,7 @@ a{color:inherit;text-decoration:none}
   display:flex;align-items:flex-start;gap:10px;
   margin-top:9px;font-size:12px;line-height:1.5;
 }
-.derive-chips{display:flex;flex-wrap:wrap;gap:6px 8px}
+.derive-chips{display:flex;flex-wrap:wrap;gap:6px 8px;flex:1;min-width:0}
 .derive-item{
   display:inline-flex;align-items:baseline;gap:6px;
   padding:2px 9px;border-radius:8px;
@@ -318,6 +335,8 @@ a{color:inherit;text-decoration:none}
 }
 .kv-inline-item{display:inline-flex;align-items:baseline;gap:6px}
 .kv-inline-item .meta-label{min-width:0}
+.est-nom{color:#c93b3b}
+:root[data-theme="dark"] .est-nom{color:#ff6b6b}
 .kv-inline-val{color:var(--fg)}
 .cur-box{
   margin-top:12px;padding:12px 14px;
@@ -361,9 +380,9 @@ a{color:inherit;text-decoration:none}
   border:0;border-top:1px dashed var(--line);
   border-radius:0;background:transparent;
 }
-.meta-label{color:var(--muted);font-weight:600;white-space:nowrap;min-width:42px}
-.meta-body{color:var(--fg);overflow-wrap:anywhere}
-.mini-chips{display:flex;gap:6px;flex-wrap:wrap}
+.meta-label{color:var(--muted);font-weight:600;white-space:nowrap;min-width:42px;flex-shrink:0}
+.meta-body{color:var(--fg);overflow-wrap:anywhere;min-width:0;flex:1}
+.mini-chips{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
 .mini-chip{
   border:1px solid var(--line);border-radius:8px;
   background:var(--bg);color:var(--fg);
