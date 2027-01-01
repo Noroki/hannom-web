@@ -148,24 +148,47 @@
     const base = document.documentElement.getAttribute('data-data-base') || 'data/';
     return (base.endsWith('/') ? base : base + '/') + name;
   }
-  let auxLoading = null;
-  let auxLoaded = false;
-  function ensureAuxData() {
-    if (auxLoaded) return Promise.resolve();
-    if (auxLoading) return auxLoading;
+  const auxPromises = {};
+  function auxUrl(name, localVer) {
     const isSnap = document.documentElement.hasAttribute('data-snapshot');
     const useRemote = document.documentElement.hasAttribute('data-data-base');
-    const url = (name, localVer) => isSnap
+    return isSnap
       ? (useRemote ? dataUrl(name) : 'data/' + name + '?v=' + localVer)
       : 'data/' + name + '?v=' + localVer;
-    auxLoading = Promise.all([
-      loadScript(url('pos.js', isSnap ? '44b642c184c09d49' : '20261206d'), 'HANNOM_POS').catch(() => {}),
-      loadScript(url('ids.js', isSnap ? 'df4a8c4f33bdb6b9' : '20261201b'), 'HANNOM_IDS').catch(() => {}),
-      loadScript(url('wg.js', isSnap ? '441f5325bf175d0e' : '20261201c'), 'HANNOM_WG').catch(() => {}),
-      loadScript('data/wg_extra.js?v=1311466bace69f3f', 'HANNOM_WG_EXTRA').catch(() => {}),
-      loadScript(url('derive.js', isSnap ? 'c3dcfa28c7fb49c3' : '20261206d'), 'HANNOM_DERIVE').catch(() => {})
-    ]).then(() => { auxLoaded = true; });
-    return auxLoading;
+  }
+  function loadAux(name, globalName, snapVer, localVer) {
+    if (window[globalName]) return Promise.resolve();
+    if (auxPromises[name]) return auxPromises[name];
+    const isSnap = document.documentElement.hasAttribute('data-snapshot');
+    const u = auxUrl(name, isSnap ? snapVer : localVer);
+    auxPromises[name] = loadScript(u, globalName).catch(() => {});
+    return auxPromises[name];
+  }
+  const ensurePos = () => loadAux('pos.js', 'HANNOM_POS', '44b642c184c09d49', '20261206d');
+  const ensureIds = () => loadAux('ids.js', 'HANNOM_IDS', 'df4a8c4f33bdb6b9', '20261201b');
+  const ensureWg = () => loadAux('wg.js', 'HANNOM_WG', '441f5325bf175d0e', '20261201c');
+  const ensureDerive = () => loadAux('derive.js', 'HANNOM_DERIVE', 'c3dcfa28c7fb49c3', '20261206d');
+  const wgShardPromises = new Map();
+  function wgShardId(key) {
+    let h = 0;
+    for (const c of key) h = (h + c.codePointAt(0)) & 31;
+    return h.toString(16).padStart(2, '0');
+  }
+  function ensureWgExtraFor(key) {
+    if (!key) return Promise.resolve();
+    if (window.HANNOM_WG_EXTRA && window.HANNOM_WG_EXTRA[key]) return Promise.resolve();
+    const sid = wgShardId(key);
+    if (wgShardPromises.has(sid)) return wgShardPromises.get(sid);
+    const p = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = 'data/wg_extra/' + sid + '.js?v=20270101';
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.head.appendChild(s);
+    });
+    wgShardPromises.set(sid, p);
+    return p;
   }
   function ensureData() {
     if (index) return Promise.resolve(index);
@@ -498,12 +521,16 @@
       }
     }
 
-    if (!auxLoaded) {
-      ensureAuxData().then(() => {
+    if (!window.HANNOM_POS) {
+      ensurePos().then(() => {
         if (!auxSlot.querySelector('.pos-row')) {
           const p = buildPosRow(item.reading);
-          if (p) auxSlot.appendChild(p);
+          if (p) auxSlot.prepend(p);
         }
+      });
+    }
+    if (!window.HANNOM_DERIVE || !window.HANNOM_MC) {
+      ensureDerive().then(() => {
         if (!auxSlot.querySelector('.mc-row')) {
           const m = buildMcRow(item.head);
           if (m) auxSlot.appendChild(m);
@@ -512,6 +539,10 @@
           const d = buildDeriveRow(item.head);
           if (d) auxSlot.appendChild(d);
         }
+      });
+    }
+    if (!window.HANNOM_IDS) {
+      ensureIds().then(() => {
         if (!heading.querySelector('.ids-badge')) {
           const newIds = idsOf(item.head);
           if (newIds) {
@@ -554,8 +585,11 @@
       }
     };
     renderWordGloss();
-    if (!auxLoaded && key) {
-      ensureAuxData().then(renderWordGloss);
+    if (key) {
+      if (!window.HANNOM_WG) ensureWg().then(renderWordGloss);
+      if (!(window.HANNOM_WG_EXTRA && window.HANNOM_WG_EXTRA[key])) {
+        ensureWgExtraFor(key).then(renderWordGloss);
+      }
     }
     if (item.estimated) addText(card, 'p', 'note', '寫法為推算，僅供參考');
     return card;
