@@ -69,6 +69,8 @@
       trOptGoogle: '翻译：Google', trOptMyMemory: '翻译：MyMemory', trOptOff: '关闭翻译',
       trHint: '输入文字后按“转写／查询”（或 Ctrl + Enter）。',
       judge: { SV: 'SV 汉越音', NSV: 'NSV 非汉越音', OC: 'OC 古汉越音', V: 'V 纯越词', '純越詞': 'V 纯越词', '借詞': '借词', 'N/A': 'N/A 词源不明', '詞源未明': 'N/A 词源不明', '非SV': 'NSV 非汉越音', '未定': '未定', '衝突': '冲突' },
+      srcLabel: '出处：',
+      wSrc: { ex: '字表例词', ety: 'Wiktionary 词源', nw: '汉喃词库', corpus: '语料实见', auto_ok: '推算（已核实）', auto: '自动推算', c2: '现代汉越／成语（补录）', rev: '审核补录', none: '无喃字（原词／借词）' },
       pos: {
         noun: '名词', verb: '动词', adjective: '形容词', adverb: '副词',
         'proper noun': '专有名词', pronoun: '代词', particle: '助词',
@@ -522,12 +524,35 @@
     if (!I || !head) return '';
     return I[head] || '';
   }
+  const VI_TONE_OLD_TO_NEW = [
+    ['oà', 'òa'], ['oá', 'óa'], ['oả', 'ỏa'], ['oã', 'õa'], ['oạ', 'ọa'],
+    ['oè', 'òe'], ['oé', 'óe'], ['oẻ', 'ỏe'], ['oẽ', 'õe'], ['oẹ', 'ọe'],
+    ['uỳ', 'ùy'], ['uý', 'úy'], ['uỷ', 'ủy'], ['uỹ', 'ũy'], ['uỵ', 'ụy'],
+  ];
+  function swapViTone(k) {
+    let toNew = k, toOld = k;
+    for (const [o, n] of VI_TONE_OLD_TO_NEW) {
+      toNew = toNew.replaceAll(o, n);
+      toOld = toOld.replaceAll(n, o);
+    }
+    const out = [k];
+    if (toNew !== k) out.push(toNew);
+    if (toOld !== k && toOld !== toNew) out.push(toOld);
+    return out;
+  }
+  function wgLookup(store, key) {
+    if (!store || !key) return null;
+    for (const cand of swapViTone(key)) {
+      if (store[cand]) return store[cand];
+    }
+    return null;
+  }
   function wgGlossOf(term) {
     if (!term) return '';
     const k = String(term).toLowerCase().trim();
     const EX = window.HANNOM_WG_EXTRA;
     const W = window.HANNOM_WG;
-    const v = (EX && EX[k]) || (W && W[k]) || null;
+    const v = wgLookup(EX, k) || wgLookup(W, k) || null;
     if (!v) return '';
     const raw = v[0] || v[1] || '';
     if (!raw) return '';
@@ -907,8 +932,8 @@
       meaningBox.replaceChildren();
       const EX = window.HANNOM_WG_EXTRA;
       const W = window.HANNOM_WG;
-      const ex = (EX && key && EX[key]) || null;
-      const wg = (W && key && W[key]) || null;
+      const ex = (key && wgLookup(EX, key)) || null;
+      const wg = (key && wgLookup(W, key)) || null;
       const zh = fmtZh((ex && ex[0]) || item.meaning || (wg && wg[0]) || '');
       const orig = (ex && ex[1]) || (wg && wg[1]) || '';
       if (lang === 'en') {
@@ -932,12 +957,20 @@
     renderWordGloss();
     if (key) {
       if (!window.HANNOM_WG) ensureWg().then(renderWordGloss);
-      if (!(window.HANNOM_WG_EXTRA && window.HANNOM_WG_EXTRA[key])) {
-        ensureWgExtraFor(key).then(renderWordGloss);
+      if (!wgLookup(window.HANNOM_WG_EXTRA, key)) {
+        Promise.all(swapViTone(key).map(cand => ensureWgExtraFor(cand))).then(renderWordGloss);
       }
     }
-    if (item.estLevel === 1) addText(card, 'p', 'note', tr('estNote'));
-    else if (item.estLevel === 2) addText(card, 'p', 'note', tr('estVerifiedNote'));
+    const wSrcMap = tr('wSrc') || {};
+    const srcCode = !item.reading ? 'none' : (item.judge || '');
+    const srcText = wSrcMap[srcCode] || '';
+    if (item.estLevel === 1) {
+      addText(card, 'p', 'note', srcText ? tr('estNote') + ' · ' + tr('srcLabel') + srcText : tr('estNote'));
+    } else if (item.estLevel === 2) {
+      addText(card, 'p', 'note', srcText ? tr('estVerifiedNote') + ' · ' + tr('srcLabel') + srcText : tr('estVerifiedNote'));
+    } else if (srcText) {
+      addText(card, 'p', 'note', tr('srcLabel') + srcText);
+    }
     return card;
   }
   function applyKindFilter() {

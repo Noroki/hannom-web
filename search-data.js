@@ -157,7 +157,7 @@ function buildHannomSearchEntries(H, words, fixes, translations) {
     const estCode = head && row[5] === 'auto' ? 1 : (head && row[5] === 'auto_ok' ? 2 : 0);
     entries.push([
       '詞', head || reading, head ? reading : '', String(row[3] || '').trim(), '',
-      estCode
+      estCode, String(row[5] || '').trim()
     ]);
   }
 
