@@ -509,9 +509,9 @@
     const btn = $('#btnBack');
     if (btn) btn.hidden = queryHistory.length === 0;
   }
-  function jumpSearch(term) {
+  function jumpSearch(term, preferredKind) {
     $('#query').value = term;
-    search();
+    search(preferredKind ? { preferredKind } : undefined);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function posEntryOf(reading) {
@@ -854,7 +854,7 @@
         const target = m ? m[2] : p;
         const btn = addText(wrap, 'button', 'mini-chip word', label);
         btn.type = 'button';
-        btn.addEventListener('click', () => jumpSearch(target));
+        btn.addEventListener('click', () => jumpSearch(target, '詞'));
       }
     }
     if (item.note) {
@@ -878,7 +878,7 @@
           btn.textContent = t;
         }
         btn.type = 'button';
-        btn.addEventListener('click', () => jumpSearch(t));
+        btn.addEventListener('click', () => jumpSearch(t, '詞'));
       }
     }
 
@@ -1055,9 +1055,14 @@
         return score(a) - score(b) || hasContent(a) - hasContent(b);
       });
       allResults = dedupeVariantResults(allResults);
-      kindFilter = allResults.some(item => item.type === '字')
-        ? '字'
-        : (allResults.some(item => item.type === '詞') ? '詞' : 'all');
+      const preferred = options && options.preferredKind;
+      if (preferred && allResults.some(item => item.type === preferred)) {
+        kindFilter = preferred;
+      } else {
+        kindFilter = allResults.some(item => item.type === '字')
+          ? '字'
+          : (allResults.some(item => item.type === '詞') ? '詞' : 'all');
+      }
       $('#idleStatus').hidden = true;
       $('#resultBar').hidden = false;
       applyKindFilter();
