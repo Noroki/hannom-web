@@ -120,7 +120,7 @@
       return '借詞';
     }
     if (/\bNSV\b|非漢越讀音|非漢越音/.test(headClause)) return 'NSV';
-    if (/(派生自|借自|來自|from)\s*[^。.;]{0,16}(上古漢語|古漢越|早期漢越|\bOC\b|Old Chinese|Old Sino-Vietnamese)/i.test(headClause)) {
+    if (/(源自|派生自|借自|來自|from)\s*[^。.;]{0,16}(上古漢語|古漢越|早期漢越|\bOC\b|Old Chinese|Old Sino-Vietnamese)/i.test(headClause)) {
       return 'OC';
     }
     if (/(源自|來自|from)\s*(原始越語|原始孟高棉|原始越芒|原始南亞語|Proto-Vietic|Proto-Mon-Khmer|Proto-Austroasiatic)/i.test(headClause)) {
@@ -520,8 +520,7 @@
     if (btn) btn.hidden = queryHistory.length === 0;
   }
   function jumpSearch(term, preferredKind) {
-    $('#query').value = term;
-    search(preferredKind ? { preferredKind } : undefined);
+    search({ query: term, preferredKind: preferredKind || undefined });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function posEntryOf(reading) {
@@ -637,12 +636,19 @@
     const zn = item.zone === '大寫' ? 0 : item.zone === '小寫' ? 1 : 2;
     return rm * 10 + zn;
   }
+  function mergeExampleText(a, b) {
+    return Array.from(new Set(
+      ((a || '') + ', ' + (b || '')).split(/[,;；]/).map(s => s.trim()).filter(Boolean)
+    )).join(', ');
+  }
   function dedupeVariantResults(list) {
     const kept = [];
     const byTarget = new Map();
     const posByTarget = new Map();
     const bySameKey = new Map();
     const posBySameKey = new Map();
+    const byHeadReading = new Map();
+    const emptyChars = [];
     mergedVariants = new Map();
     const richer = (a, b) => {
       const am = a.meaning ? 0 : 1, bm = b.meaning ? 0 : 1;
@@ -653,18 +659,16 @@
     for (const item of list) {
       const tk = charTargetKey(item);
       if (!tk) {
-        const sk = item.type + '\0' + item.head + '\0' + item.key;
+        const sk = item.type === '字'
+          ? (item.type + '\0' + item.head + '\0' + (item.readingKey || ''))
+          : (item.type + '\0' + item.head + '\0' + item.key);
         if (bySameKey.has(sk)) {
           const cur = bySameKey.get(sk);
           let primary = richer(item, cur) ? item : cur;
           const other = primary === item ? cur : item;
           if (primary.type === '字' && other.example) {
-            const exA = primary.example || '';
-            const exB = other.example || '';
-            const merged = Array.from(new Set(
-              (exA + ', ' + exB).split(/[,;；]/).map(s => s.trim()).filter(Boolean)
-            )).join(', ');
-            if (merged !== exA) {
+            const merged = mergeExampleText(primary.example, other.example);
+            if (merged !== (primary.example || '')) {
               primary = Object.assign({}, primary, { example: merged });
               bySameKey.set(sk, primary);
               kept[posBySameKey.get(sk)] = primary;
@@ -676,14 +680,19 @@
           continue;
         }
         bySameKey.set(sk, item);
-        posBySameKey.set(sk, kept.length);
+        const pos = kept.length;
+        posBySameKey.set(sk, pos);
         kept.push(item);
+        if (item.type === '字') emptyChars.push({ sk, pos });
         continue;
       }
       if (!byTarget.has(tk)) {
         byTarget.set(tk, item);
-        posByTarget.set(tk, kept.length);
+        const pos = kept.length;
+        posByTarget.set(tk, pos);
         kept.push(item);
+        const hrk = item.head + '\0' + (item.readingKey || '');
+        if (!byHeadReading.has(hrk)) byHeadReading.set(hrk, pos);
         continue;
       }
       const cur = byTarget.get(tk);
@@ -695,7 +704,10 @@
         const oldExtras = mergedVariants.get(cur) || [];
         mergedVariants.delete(cur);
         byTarget.set(tk, primary);
-        kept[posByTarget.get(tk)] = primary;
+        const pos = posByTarget.get(tk);
+        kept[pos] = primary;
+        const hrk = primary.head + '\0' + (primary.readingKey || '');
+        byHeadReading.set(hrk, pos);
         const nextExtras = oldExtras.filter(h => h !== primary.head);
         if (nextExtras.length) mergedVariants.set(primary, nextExtras);
       }
@@ -708,7 +720,28 @@
         if (!extras.includes(other.head)) extras.push(other.head);
       }
     }
-    return kept;
+    const dropPos = new Set();
+    for (const { sk, pos } of emptyChars) {
+      const emptyItem = bySameKey.get(sk);
+      const hrk = emptyItem.head + '\0' + (emptyItem.readingKey || '');
+      if (!byHeadReading.has(hrk)) continue;
+      const targetPos = byHeadReading.get(hrk);
+      const targetItem = kept[targetPos];
+      if (emptyItem.example) {
+        const merged = mergeExampleText(targetItem.example, emptyItem.example);
+        if (merged !== (targetItem.example || '')) {
+          const oldExtras = mergedVariants.get(targetItem);
+          const updated = Object.assign({}, targetItem, { example: merged });
+          if (oldExtras) {
+            mergedVariants.delete(targetItem);
+            mergedVariants.set(updated, oldExtras);
+          }
+          kept[targetPos] = updated;
+        }
+      }
+      dropPos.add(pos);
+    }
+    return dropPos.size ? kept.filter((_, idx) => !dropPos.has(idx)) : kept;
   }
   function buildCharCard(item) {
     const card = document.createElement('article');
@@ -811,7 +844,27 @@
         addText(txt, 'span', 'u-en', gloss);
       }
     };
-    const renderSensesBox = (parent, rows, fallbackMeaning) => {
+    const renderTermsRow = (parent, list, inBox) => {
+      if (!list || !list.length) return;
+      const row = addText(parent, 'div', 'card-meta links' + (inBox ? ' in-senses' : ''), '');
+      addText(row, 'span', 'meta-label', tr('terms'));
+      const wrap = addText(row, 'div', 'mini-chips', '');
+      for (const t of list) {
+        const hit = wordHeadMap.get(norm(t));
+        const btn = addText(wrap, 'button', 'mini-chip word', '');
+        if (hit && hit.head) {
+          addText(btn, 'span', hit.est ? 'est-nom' : '', hit.head);
+          if (hit.estLevel === 1) btn.title = tr('estNote');
+          else if (hit.estLevel === 2) btn.title = tr('estVerifiedNote');
+          btn.appendChild(document.createTextNode(' (' + t + ')'));
+        } else {
+          btn.textContent = t;
+        }
+        btn.type = 'button';
+        btn.addEventListener('click', () => jumpSearch(t, '詞'));
+      }
+    };
+    const renderSensesBox = (parent, rows, fallbackMeaning, termsList) => {
       const box = addText(parent, 'div', 'cur-box', '');
       addText(box, 'h3', '', rows.length > 1 ? tr('sensesN')(rows.length) : tr('sense'));
       if (rows.length) {
@@ -837,6 +890,7 @@
       } else {
         addText(box, 'p', 'note', '暫無釋義');
       }
+      renderTermsRow(box, termsList, true);
     };
 
     if (item.rmark || item.zone) {
@@ -865,8 +919,9 @@
         const gEty = gEtyId >= 0 ? pools.etys[gEtyId] : '';
         if (gEty) renderEtyText(headRow, 'ety-wrap-t', gEty);
         if (!sharedForms && gFormsId >= 0) renderForms(wrap, pools.forms[gFormsId], true);
-        renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '');
+        renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '', null);
       });
+      renderTermsRow(card, terms, false);
     } else {
       renderForms(card, forms, false);
       if (ety) {
@@ -874,7 +929,7 @@
         addText(etyEl, 'span', 'meta-label', '詞源');
         renderEtyText(etyEl, 'meta-body', ety);
       }
-      renderSensesBox(card, item.senseRows, item.meaning);
+      renderSensesBox(card, item.senseRows, item.meaning, terms);
     }
 
     const cleanExample = item.example
@@ -897,26 +952,6 @@
     if (item.note) {
       const dlBot = addText(card, 'dl', 'kv', '');
       addKv(dlBot, tr('note'), fmtZh(item.note));
-    }
-
-    if (terms && terms.length) {
-      const row = addText(card, 'div', 'card-meta links', '');
-      addText(row, 'span', 'meta-label', tr('terms'));
-      const wrap = addText(row, 'div', 'mini-chips', '');
-      for (const t of terms) {
-        const hit = wordHeadMap.get(norm(t));
-        const btn = addText(wrap, 'button', 'mini-chip word', '');
-        if (hit && hit.head) {
-          const nom = addText(btn, 'span', hit.est ? 'est-nom' : '', hit.head);
-          if (hit.estLevel === 1) btn.title = tr('estNote');
-          else if (hit.estLevel === 2) btn.title = tr('estVerifiedNote');
-          btn.appendChild(document.createTextNode(' (' + t + ')'));
-        } else {
-          btn.textContent = t;
-        }
-        btn.type = 'button';
-        btn.addEventListener('click', () => jumpSearch(t, '詞'));
-      }
     }
 
     if (!window.HANNOM_POS) {
@@ -1042,7 +1077,7 @@
   }
   async function search(options) {
     const fromHistory = options && options.fromHistory;
-    const raw = $('#query').value.trim();
+    const raw = (options && typeof options.query === 'string' ? options.query : $('#query').value).trim();
     const q = norm(raw);
     const run = ++generation;
     $('#results').replaceChildren();
