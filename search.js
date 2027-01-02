@@ -747,6 +747,29 @@
     }
     return dropPos.size ? kept.filter((_, idx) => !dropPos.has(idx)) : kept;
   }
+  function renderEtyText(parent, cls, text) {
+    const incLabel = lang === 'en' ? '(Incomplete etymology)' : lang === 'zh-Hans' ? '（词源不完整）' : '（詞源不完整）';
+    const clean = fmtZh(
+      String(text || '').trim().replace(/[？?]?\s*Wiktionary\s*標示此詞源不完整[／/]待補。?/g, incLabel)
+    );
+    if (!clean) return;
+    if (clean.length <= 120) {
+      addText(parent, 'span', cls, clean);
+      return;
+    }
+    const fold = document.createElement('details');
+    fold.className = 'ety-fold';
+    const sum = document.createElement('summary');
+    sum.className = cls + ' ety-fold-sum';
+    sum.textContent = clean.slice(0, 100) + '… ';
+    addText(sum, 'span', 'fold-link', tr('expand'));
+    fold.appendChild(sum);
+    const full = addText(fold, 'div', cls + ' ety-fold-full', clean + ' ');
+    const collapseBtn = addText(full, 'button', 'fold-link fold-btn', tr('collapse'));
+    collapseBtn.type = 'button';
+    collapseBtn.addEventListener('click', () => { fold.open = false; });
+    parent.appendChild(fold);
+  }
   function buildCharCard(item) {
     const card = document.createElement('article');
     card.className = 'result detail-card';
@@ -808,29 +831,6 @@
         btn.addEventListener('click', () => jumpSearch(f));
       });
       addText(wrap, 'span', 'var-paren', '）');
-    };
-    const renderEtyText = (parent, cls, text) => {
-      const incLabel = lang === 'en' ? '(Incomplete etymology)' : lang === 'zh-Hans' ? '（词源不完整）' : '（詞源不完整）';
-      const clean = fmtZh(
-        String(text || '').trim().replace(/[？?]?\s*Wiktionary\s*標示此詞源不完整[／/]待補。?/g, incLabel)
-      );
-      if (!clean) return;
-      if (clean.length <= 120) {
-        addText(parent, 'span', cls, clean);
-        return;
-      }
-      const fold = document.createElement('details');
-      fold.className = 'ety-fold';
-      const sum = document.createElement('summary');
-      sum.className = cls + ' ety-fold-sum';
-      sum.textContent = clean.slice(0, 100) + '… ';
-      addText(sum, 'span', 'fold-link', tr('expand'));
-      fold.appendChild(sum);
-      const full = addText(fold, 'div', cls + ' ety-fold-full', clean + ' ');
-      const collapseBtn = addText(full, 'button', 'fold-link fold-btn', tr('collapse'));
-      collapseBtn.type = 'button';
-      collapseBtn.addEventListener('click', () => { fold.open = false; });
-      parent.appendChild(fold);
     };
     const renderSenseLine = (parent, [idx, pos, gloss, zh]) => {
       const line = addText(parent, 'div', 'u-gl', '');
@@ -936,7 +936,7 @@
       renderForms(card, forms, false);
       if (ety) {
         const etyEl = addText(card, 'div', 'card-meta', '');
-        addText(etyEl, 'span', 'meta-label', '詞源');
+        addText(etyEl, 'span', 'meta-label', tr('ety'));
         renderEtyText(etyEl, 'meta-body', ety);
       }
       renderSensesBox(card, item.senseRows, item.meaning, terms);
@@ -1034,6 +1034,17 @@
         addText(meaningBox, 'p', 'meaning', zh || orig);
       } else {
         addText(meaningBox, 'p', 'note', tr('noGloss'));
+      }
+      const ez = (ex && ex[2]) || '';
+      const eo = (ex && ex[3]) || '';
+      const rawEty = lang === 'en' ? (eo || ez) : (ez || eo);
+      if (rawEty) {
+        const parts = String(rawEty).split('\n').map(s => s.trim()).filter(Boolean);
+        parts.forEach((part, idx) => {
+          const etyEl = addText(meaningBox, 'div', 'card-meta word-ety', '');
+          addText(etyEl, 'span', 'meta-label', parts.length > 1 ? tr('ety') + ' ' + (idx + 1) : tr('ety'));
+          renderEtyText(etyEl, 'meta-body', part);
+        });
       }
     };
     renderWordGloss();
