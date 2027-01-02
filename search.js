@@ -731,6 +731,9 @@
       if (!byHeadReading.has(hrk)) continue;
       const targetPos = byHeadReading.get(hrk);
       const targetItem = kept[targetPos];
+      const isEmptySv = emptyItem.judge === 'SV' || emptyItem.zone === '大寫';
+      const isTargetSv = targetItem.judge === 'SV' || targetItem.zone === '大寫';
+      if (isEmptySv !== isTargetSv) continue;
       if (emptyItem.example) {
         const merged = mergeExampleText(targetItem.example, emptyItem.example);
         if (merged !== (targetItem.example || '')) {
