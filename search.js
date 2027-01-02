@@ -32,7 +32,7 @@
       expand: '展開', collapse: '收起', collapseSenses: '收起義項 ▲', expandMore: n => '展開其餘 ' + n + ' 個義項',
       regN: '北', regC: '中', regS: '南',
       zoneVals: { '大寫': '大寫', '小寫': '小寫', '無收': '無收' },
-      noGloss: '暫無釋義', estNote: '寫法為推算，僅供參考',
+      noGloss: '暫無釋義', estNote: '寫法為推算，僅供參考', estVerifiedNote: '寫法為推算（已核實，暫無成詞出處）',
       ids: '結構 ', notFound: '找不到結果。試吓點上面嘅推介詞或去聲調搜尋。',
       countAll: n => '共 ' + n + ' 個結果。',
       countPart: (k, n, tot) => k + ' ' + n + ' 個結果（全部 ' + tot + '）。',
@@ -58,7 +58,7 @@
       expand: '展开', collapse: '收起', collapseSenses: '收起义项 ▲', expandMore: n => '展开其余 ' + n + ' 个义项',
       regN: '北', regC: '中', regS: '南',
       zoneVals: { '大寫': '大写', '小寫': '小写', '無收': '无收' },
-      noGloss: '暂无释义', estNote: '写法为推算，仅供参考',
+      noGloss: '暂无释义', estNote: '写法为推算，仅供参考', estVerifiedNote: '写法为推算（已核实，暂无成词出处）',
       ids: '结构 ', notFound: '找不到结果。试试点击上面的推荐词或去声调搜索。',
       countAll: n => '共 ' + n + ' 个结果。',
       countPart: (k, n, tot) => k + ' ' + n + ' 个结果（全部 ' + tot + '）。',
@@ -92,7 +92,7 @@
       expand: 'Expand', collapse: 'Collapse', collapseSenses: 'Collapse ▲', expandMore: n => 'Show ' + n + ' more senses',
       regN: 'N', regC: 'C', regS: 'S',
       zoneVals: { '大寫': 'UPPER', '小寫': 'lower', '無收': 'none' },
-      noGloss: 'No gloss yet', estNote: 'Estimated writing — reference only',
+      noGloss: 'No gloss yet', estNote: 'Estimated writing — reference only', estVerifiedNote: 'Estimated writing (verified, no attested compound source yet)',
       ids: 'IDS ', notFound: 'No results found. Try a suggestion above or search without tones.',
       countAll: n => n + ' results.',
       countPart: (k, n, tot) => k + ': ' + n + ' results (' + tot + ' total).',
@@ -338,20 +338,22 @@
     wordHeadMap = new Map();
     const result = entries.map(row => {
       const [type, rawHead, reading, rawMeaning, example, estimated, judge, zone, rmark, note, senseRows, etyId, formsId, termsId, etyGroups] = row;
+      const estLevel = Number(estimated) || 0;
       const head = type === '詞' && rawHead
         ? String(rawHead).replace(/\s*※?(?:𡨸|字)翻音\s*/gu, '').trim()
         : rawHead;
       if (type === '詞' && head && reading) {
         const k = norm(reading);
         const cur = wordHeadMap.get(k);
-        if (!cur || (cur.est && !estimated)) {
-          wordHeadMap.set(k, { head, est: !!estimated });
+        const rank = v => v === 0 ? 0 : (v === 2 ? 1 : 2);
+        if (!cur || rank(estLevel) < rank(cur.estLevel)) {
+          wordHeadMap.set(k, { head, est: estLevel === 1, estLevel });
         }
       }
       const sRows = Array.isArray(senseRows) ? senseRows : [];
       const meaning = rawMeaning || (sRows.length ? sRows.map(([, , g, z]) => z ? g + '（' + z + '）' : g).join('；') : '');
       const item = {
-        type, head, reading, meaning, example, estimated: !!estimated,
+        type, head, reading, meaning, example, estimated: estLevel === 1, estLevel,
         judge: judge || '', zone: zone || '', rmark: rmark || '', note: note || '',
         senseRows: sRows,
         etyId: typeof etyId === 'number' ? etyId : -1,
@@ -840,7 +842,8 @@
         const btn = addText(wrap, 'button', 'mini-chip word', '');
         if (hit && hit.head) {
           const nom = addText(btn, 'span', hit.est ? 'est-nom' : '', hit.head);
-          if (hit.est) btn.title = '寫法為推算，僅供參考';
+          if (hit.estLevel === 1) btn.title = tr('estNote');
+          else if (hit.estLevel === 2) btn.title = tr('estVerifiedNote');
           btn.appendChild(document.createTextNode(' (' + t + ')'));
         } else {
           btn.textContent = t;
@@ -929,7 +932,8 @@
         ensureWgExtraFor(key).then(renderWordGloss);
       }
     }
-    if (item.estimated) addText(card, 'p', 'note', tr('estNote'));
+    if (item.estLevel === 1) addText(card, 'p', 'note', tr('estNote'));
+    else if (item.estLevel === 2) addText(card, 'p', 'note', tr('estVerifiedNote'));
     return card;
   }
   function applyKindFilter() {
