@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE_SHELL = 'hannom-shell-v1';
-const CACHE_DATA = 'hannom-data-v1';
+const CACHE_SHELL = 'hannom-shell-v2';
+const CACHE_DATA = 'hannom-data-v2';
 const CACHE_FONTS = 'hannom-fonts-v1';
 const ACTIVE_CACHES = new Set([CACHE_SHELL, CACHE_DATA, CACHE_FONTS]);
 

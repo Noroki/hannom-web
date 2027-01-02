@@ -425,8 +425,8 @@
     const sid = wgShardId(key);
     if (wgShardPromises.has(sid)) return wgShardPromises.get(sid);
     const useRemote = document.documentElement.hasAttribute('data-data-base');
-    const localUrl = 'data/wg_extra/' + sid + '.js?v=20270101';
-    const primaryUrl = useRemote ? dataUrl('wg_extra/' + sid + '.js') : localUrl;
+    const localUrl = 'data/wg_extra/' + sid + '.js?v=20270102ety';
+    const primaryUrl = useRemote ? dataUrl('wg_extra/' + sid + '.js?v=20270102ety') : localUrl;
     const load = (src, onFail) => new Promise(resolve => {
       const s = document.createElement('script');
       s.src = src;
