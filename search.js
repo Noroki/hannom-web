@@ -248,7 +248,17 @@
   const queryHistory = [];
   let activeQuery = '';
 
-  const norm = normalizeHannomQuery;
+  const VI_TONE_OLD_TO_NEW = [
+    ['oà', 'òa'], ['oá', 'óa'], ['oả', 'ỏa'], ['oã', 'õa'], ['oạ', 'ọa'],
+    ['oè', 'òe'], ['oé', 'óe'], ['oẻ', 'ỏe'], ['oẽ', 'õe'], ['oẹ', 'ọe'],
+    ['uỳ', 'ùy'], ['uý', 'úy'], ['uỷ', 'ủy'], ['uỹ', 'ũy'], ['uỵ', 'ụy'],
+  ];
+  function normViTone(value) {
+    let out = String(value || '');
+    for (const [o, n] of VI_TONE_OLD_TO_NEW) out = out.replaceAll(n, o);
+    return out;
+  }
+  const norm = value => normViTone(normalizeHannomQuery(value));
   function fold(value) {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   }
@@ -524,11 +534,6 @@
     if (!I || !head) return '';
     return I[head] || '';
   }
-  const VI_TONE_OLD_TO_NEW = [
-    ['oà', 'òa'], ['oá', 'óa'], ['oả', 'ỏa'], ['oã', 'õa'], ['oạ', 'ọa'],
-    ['oè', 'òe'], ['oé', 'óe'], ['oẻ', 'ỏe'], ['oẽ', 'õe'], ['oẹ', 'ọe'],
-    ['uỳ', 'ùy'], ['uý', 'úy'], ['uỷ', 'ủy'], ['uỹ', 'ũy'], ['uỵ', 'ụy'],
-  ];
   function swapViTone(k) {
     let toNew = k, toOld = k;
     for (const [o, n] of VI_TONE_OLD_TO_NEW) {
@@ -636,10 +641,42 @@
     const kept = [];
     const byTarget = new Map();
     const posByTarget = new Map();
+    const bySameKey = new Map();
+    const posBySameKey = new Map();
     mergedVariants = new Map();
+    const richer = (a, b) => {
+      const am = a.meaning ? 0 : 1, bm = b.meaning ? 0 : 1;
+      if (am !== bm) return am < bm;
+      const ae = a.senseRows ? a.senseRows.length : 0, be = b.senseRows ? b.senseRows.length : 0;
+      return ae > be;
+    };
     for (const item of list) {
       const tk = charTargetKey(item);
       if (!tk) {
+        const sk = item.type + '\0' + item.head + '\0' + item.key;
+        if (bySameKey.has(sk)) {
+          const cur = bySameKey.get(sk);
+          let primary = richer(item, cur) ? item : cur;
+          const other = primary === item ? cur : item;
+          if (primary.type === '字' && other.example) {
+            const exA = primary.example || '';
+            const exB = other.example || '';
+            const merged = Array.from(new Set(
+              (exA + ', ' + exB).split(/[,;；]/).map(s => s.trim()).filter(Boolean)
+            )).join(', ');
+            if (merged !== exA) {
+              primary = Object.assign({}, primary, { example: merged });
+              bySameKey.set(sk, primary);
+              kept[posBySameKey.get(sk)] = primary;
+            }
+          } else if (primary !== cur) {
+            bySameKey.set(sk, primary);
+            kept[posBySameKey.get(sk)] = primary;
+          }
+          continue;
+        }
+        bySameKey.set(sk, item);
+        posBySameKey.set(sk, kept.length);
         kept.push(item);
         continue;
       }
@@ -688,7 +725,7 @@
 
     const heading = addText(card, 'div', 'heading', '');
     addText(heading, 'h2', '', item.head);
-    if (item.reading) addText(heading, 'span', 'reading', item.reading);
+    if (item.reading) addText(heading, 'span', 'reading', normViTone(item.reading));
     const displayJudge = refineJudge(item.judge, ety);
     if (displayJudge) {
       const cls = (displayJudge === 'SV' || displayJudge === 'OC') ? 'tag sv'
