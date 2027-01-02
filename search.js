@@ -69,6 +69,14 @@
       trOptGoogle: '翻译：Google', trOptMyMemory: '翻译：MyMemory', trOptOff: '关闭翻译',
       trHint: '输入文字后按“转写／查询”（或 Ctrl + Enter）。',
       judge: { SV: 'SV 汉越音', NSV: 'NSV 非汉越音', OC: 'OC 古汉越音', V: 'V 纯越词', '純越詞': 'V 纯越词', '借詞': '借词', 'N/A': 'N/A 词源不明', '詞源未明': 'N/A 词源不明', '非SV': 'NSV 非汉越音', '未定': '未定', '衝突': '冲突' },
+      pos: {
+        noun: '名词', verb: '动词', adjective: '形容词', adverb: '副词',
+        'proper noun': '专有名词', pronoun: '代词', particle: '助词',
+        classifier: '量词', preposition: '介词', interjection: '感叹词',
+        conjunction: '连词', prefix: '前缀', suffix: '后缀',
+        determiner: '限定词', numeral: '数词', romanization: '罗马化',
+        'combining form': '构词成分', letter: '字母',
+      },
     },
     en: {
       brand: 'Hán-Nôm Dictionary', tabSearch: 'Search', tabTrans: 'Transliterate',
@@ -99,6 +107,7 @@
   };
   const tr = k => (I18N[lang] && I18N[lang][k]) || I18N['zh-Hant'][k];
   const judgeLabel = v => (I18N[lang].judge && I18N[lang].judge[v]) || v;
+  const posLabel = v => (I18N[lang].pos && I18N[lang].pos[String(v || '').trim().toLowerCase()]) || v;
   function refineJudge(rawJudge, ety) {
     const j = String(rawJudge || '').trim();
     const text = String(ety || '').trim();
@@ -721,7 +730,7 @@
     const renderSenseLine = (parent, [idx, pos, gloss, zh]) => {
       const line = addText(parent, 'div', 'u-gl', '');
       if (idx) addText(line, 'b', 'u-idx', '#' + idx);
-      if (pos) addText(line, 'span', 'u-pos', pos);
+      if (pos) addText(line, 'span', 'u-pos', posLabel(pos));
       const z = zh ? fmtZh(zh) : '';
       const txt = addText(line, 'span', 'u-txt', '');
       if (lang === 'en') {
