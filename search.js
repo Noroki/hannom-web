@@ -1111,11 +1111,19 @@
       const all = await ensureData();
       if (run !== generation) return;
       const folded = fold(q);
-      allResults = all.filter(item => item.hay.includes(q) || item.foldedHay.includes(folded));
+      // 混排例句（喃字夾數字，例如「𠬠晉平1.000公斤 một tấn…」）：抽返漢喃部分對照條目字頭，
+      // 咁就唔使改 example 拆分都可以搵返對應詞卡
+      const qHan = q.replace(/[^\u2E80-\u2FFF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFE00-\uFE0F\u{20000}-\u{3347F}\u{E0100}-\u{E01EF}]/gu, '');
+      const hanQuery = qHan && qHan !== q ? qHan : '';
+      allResults = all.filter(item =>
+        item.hay.includes(q) || item.foldedHay.includes(folded) ||
+        (hanQuery && (item.key === hanQuery || item.readingKey === hanQuery || (item.formsKeys && item.formsKeys.includes(hanQuery))))
+      );
       allResults.sort((a, b) => {
         const score = item => item.key === q ? 0 :
           (item.formsKeys && item.formsKeys.includes(q)) ? 1 :
           item.readingKey === q ? 2 :
+          (hanQuery && (item.key === hanQuery || item.readingKey === hanQuery)) ? 2 :
           item.key.startsWith(q) || item.readingKey.startsWith(q) ? 3 :
           item.foldedKey === folded ? 4 : item.foldedReading === folded ? 5 :
           item.foldedKey.startsWith(folded) || item.foldedReading.startsWith(folded) ? 6 : 7;
@@ -1133,13 +1141,10 @@
         return score(a) - score(b) || hasContent(a) - hasContent(b);
       });
       allResults = dedupeVariantResults(allResults);
+      // 搜尋唔自動改使用者揀咗嘅字／詞／全部 filter；只有明確指定 preferredKind（例句／複合詞跳轉）先切
       const preferred = options && options.preferredKind;
       if (preferred && allResults.some(item => item.type === preferred)) {
         kindFilter = preferred;
-      } else {
-        kindFilter = allResults.some(item => item.type === '字')
-          ? '字'
-          : (allResults.some(item => item.type === '詞') ? '詞' : 'all');
       }
       $('#idleStatus').hidden = true;
       $('#resultBar').hidden = false;
