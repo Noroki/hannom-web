@@ -43,6 +43,8 @@
       trOptGoogle: '翻譯：Google', trOptMyMemory: '翻譯：MyMemory', trOptOff: '關閉翻譯',
       trHint: '輸入文字後按「轉寫／查詢」（或 Ctrl + Enter）。',
       judge: { SV: 'SV 漢越音', NSV: 'NSV 非漢越音', OC: 'OC 古漢越音', V: 'V 純越詞', '純越詞': 'V 純越詞', '借詞': '借詞', 'N/A': 'N/A 詞源不明', '詞源未明': 'N/A 詞源不明', '非SV': 'NSV 非漢越音', '未定': '未定', '衝突': '衝突' },
+      srcLabel: '出處：',
+      wSrc: { ex: '字表例詞', ety: 'Wiktionary 詞源', nw: '漢喃詞庫', corpus: '語料實見', auto_ok: '推算（已核實）', auto: '自動推算', c2: '現代漢越／成語（補錄）', rev: '審核補錄', none: '無喃字（原詞／借詞）' },
     },
     'zh-Hans': {
       brand: '汉喃大典', tabSearch: '查询', tabTrans: '转写',
@@ -105,6 +107,8 @@
       trOptGoogle: 'Translate: Google', trOptMyMemory: 'Translate: MyMemory', trOptOff: 'Translation off',
       trHint: 'Enter text and click "Convert / Lookup" (or Ctrl + Enter).',
       judge: { SV: 'SV Sino-Vietnamese', NSV: 'NSV Non-SV', OC: 'OC Old Chinese', V: 'V Native', '純越詞': 'V Native', '借詞': 'Loanword', 'N/A': 'N/A Unknown', '詞源未明': 'N/A Unknown', '非SV': 'NSV Non-SV', '未定': 'Undetermined', '衝突': 'Conflict' },
+      srcLabel: 'Source: ',
+      wSrc: { ex: 'Char table examples', ety: 'Wiktionary etymology', nw: 'Hán-Nôm lexicon', corpus: 'Corpus attested', auto_ok: 'Estimated (verified)', auto: 'Auto-estimated', c2: 'Modern SV / idiom', rev: 'Reviewed entry', none: 'No Nôm (native / loanword)' },
     },
   };
   const tr = k => (I18N[lang] && I18N[lang][k]) || I18N['zh-Hant'][k];
