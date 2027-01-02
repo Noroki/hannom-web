@@ -912,16 +912,19 @@
       const sharedForms = formIds.size === 1 && forms && forms.length;
       if (sharedForms) renderForms(card, forms, false);
       else if (extraForms && extraForms.length) renderForms(card, extraForms, false);
-      item.etyGroups.forEach(([gEtyId, gFormsId, gSenses], gi) => {
+      const hasPerEtyTerms = item.etyGroups.some(g => g.length >= 4);
+      item.etyGroups.forEach((g, gi) => {
+        const [gEtyId, gFormsId, gSenses, gTermsId] = g;
         const wrap = addText(card, 'div', 'ety-wrap', '');
         const headRow = addText(wrap, 'div', 'ety-wrap-h', '');
         addText(headRow, 'span', 'ety-n', tr('ety') + ' ' + (gi + 1));
         const gEty = gEtyId >= 0 ? pools.etys[gEtyId] : '';
         if (gEty) renderEtyText(headRow, 'ety-wrap-t', gEty);
         if (!sharedForms && gFormsId >= 0) renderForms(wrap, pools.forms[gFormsId], true);
-        renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '', null);
+        const gTerms = (hasPerEtyTerms && gTermsId >= 0) ? pools.terms[gTermsId] : null;
+        renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '', gTerms);
       });
-      if (terms && terms.length) {
+      if (!hasPerEtyTerms && terms && terms.length) {
         const termsBox = addText(card, 'div', 'cur-box terms-box', '');
         renderTermsRow(termsBox, terms, false);
       }
