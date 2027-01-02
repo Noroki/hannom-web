@@ -921,7 +921,10 @@
         if (!sharedForms && gFormsId >= 0) renderForms(wrap, pools.forms[gFormsId], true);
         renderSensesBox(wrap, Array.isArray(gSenses) ? gSenses : [], '', null);
       });
-      renderTermsRow(card, terms, false);
+      if (terms && terms.length) {
+        const termsBox = addText(card, 'div', 'cur-box terms-box', '');
+        renderTermsRow(termsBox, terms, false);
+      }
     } else {
       renderForms(card, forms, false);
       if (ety) {
