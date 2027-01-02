@@ -1,0 +1,24 @@
+{
+  "name": "漢喃大典",
+  "short_name": "漢喃大典",
+  "description": "搜尋漢喃字、越南語讀音及詞語，並提供國語字與喃字互轉。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

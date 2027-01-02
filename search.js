@@ -408,14 +408,18 @@
     if (window.HANNOM_WG_EXTRA && window.HANNOM_WG_EXTRA[key]) return Promise.resolve();
     const sid = wgShardId(key);
     if (wgShardPromises.has(sid)) return wgShardPromises.get(sid);
-    const p = new Promise(resolve => {
+    const useRemote = document.documentElement.hasAttribute('data-data-base');
+    const localUrl = 'data/wg_extra/' + sid + '.js?v=20270101';
+    const primaryUrl = useRemote ? dataUrl('wg_extra/' + sid + '.js') : localUrl;
+    const load = (src, onFail) => new Promise(resolve => {
       const s = document.createElement('script');
-      s.src = 'data/wg_extra/' + sid + '.js?v=20270101';
+      s.src = src;
       s.async = true;
       s.onload = () => resolve();
-      s.onerror = () => resolve();
+      s.onerror = () => (onFail ? onFail().then(resolve) : resolve());
       document.head.appendChild(s);
     });
+    const p = load(primaryUrl, useRemote ? () => load(localUrl) : null);
     wgShardPromises.set(sid, p);
     return p;
   }
@@ -1115,10 +1119,24 @@
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
   }
+  function registerServiceWorker() {
+    if (!document.documentElement.hasAttribute('data-snapshot')) return;
+    if (!('serviceWorker' in navigator)) return;
+    const isSecure = location.protocol === 'https:' ||
+                     location.hostname === 'localhost' ||
+                     location.hostname === '127.0.0.1';
+    if (!isSecure) return;
+    const register = () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    };
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register, { once: true });
+  }
   syncThemeButton();
   applyLang();
   renderSuggestions();
   prefetchRareFonts();
+  registerServiceWorker();
   const params = new URLSearchParams(location.search);
   const initialTab = params.get('tab');
   const initial = params.get('q');

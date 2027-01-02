@@ -37,6 +37,25 @@ function buildHannomSearchEntries(H, words, fixes, translations) {
     return translations[gloss] || '';
   }
 
+  function refineJudge(rawJudge, ety) {
+    const j = String(rawJudge || '').trim();
+    const text = String(ety || '').trim();
+    if (!text) return j;
+    if (/標示此詞源不完整|此詞源缺失或不完整|詞源不完整／待補/.test(text)) return 'N/A';
+    const headClause = text.split(/[。.]|另比較|比較|同源：|Compare\b/i)[0] || text;
+    if (/(源自|借自|來自|from)\s*(法語|英語|葡語|日語|俄語|拉丁語|荷蘭語|西班牙語|高棉語|泰語|占語|馬來語|French|English)/i.test(headClause)) {
+      return '借詞';
+    }
+    if (/\bNSV\b|非漢越讀音|非漢越音/.test(headClause)) return 'NSV';
+    if (/(派生自|借自|來自|from)\s*[^。.;]{0,16}(上古漢語|古漢越|早期漢越|\bOC\b|Old Chinese|Old Sino-Vietnamese)/i.test(headClause)) {
+      return 'OC';
+    }
+    if (/(源自|來自|from)\s*(原始越語|原始孟高棉|原始越芒|原始南亞語|Proto-Vietic|Proto-Mon-Khmer|Proto-Austroasiatic)/i.test(headClause)) {
+      return 'V';
+    }
+    return j;
+  }
+
   for (const row of H.rows) {
     const effective = resolver.eff(row);
     const units = effective && !effective.na
@@ -105,7 +124,7 @@ function buildHannomSearchEntries(H, words, fixes, translations) {
       .replace(/\s+,/g, ',')
       .replace(/\s{2,}/g, ' ')
       .trim();
-    const judge = String(row[5] || '').trim();
+    const judge = refineJudge(row[5], ety);
     const zone = String(row[3] || '').trim();
     const rmark = String(row[4] || '').trim();
     const note = String(row[6] || '').trim();
@@ -135,9 +154,10 @@ function buildHannomSearchEntries(H, words, fixes, translations) {
 
   for (const row of words) {
     const reading = String(row[0] || ''), head = String(row[2] || '');
+    const estCode = head && row[5] === 'auto' ? 1 : (head && row[5] === 'auto_ok' ? 2 : 0);
     entries.push([
       '詞', head || reading, head ? reading : '', String(row[3] || '').trim(), '',
-      head && row[5] === 'auto' ? 1 : 0
+      estCode
     ]);
   }
 
